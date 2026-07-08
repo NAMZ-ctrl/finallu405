@@ -8,13 +8,17 @@ import { InsertCart } from "@/libs/validators";
 
 export default function CartDrawer({ cart }: { cart?: InsertCart }) {
   const router = useRouter();
+  const handleClose = () => {
+    router.back();
+    router.refresh();
 
+  }
   return (
     <>
       {/* backdrop — click to close */}
       <div
         className="fixed inset-0 bg-black/40 z-40"
-        onClick={() => router.back()}
+        onClick={handleClose}
       />
 
       {/* drawer */}

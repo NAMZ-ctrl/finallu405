@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import SizeContainer from "./sizes-comp";
 import { toast } from "sonner";
 import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import IncreDecre from "./incre-decre";
 import Description from "./description";
 import AddToCart from "@/components/product/add-to-cart";
@@ -20,17 +21,49 @@ interface ProductProp {
   colors: Color[];
 }
 export default function ProductInfo({ product, sizes, colors }: ProductProp) {
-  const [state, action, isPending] = useActionState(addToCart, {});
+  const router = useRouter();
   const [selectedColor, setSelectedColor] = useState("");
   const [selectedSize, setSelectedSize] = useState("");
 
+  const actionForm = addToCart.bind(
+    null,
+    product.id,
+    product.name,
+    product.slug,
+    product.images[0],
+    Number(product.price),
+    selectedSize,
+    selectedColor,
+  );
+  const buyForm = buyNow.bind(
+    null,
+    product.id,
+    product.name,
+    product.slug,
+    product.images[0],
+    Number(product.price),
+    selectedSize,
+    selectedColor,
+  );
+  const [state, action, isPending] = useActionState(actionForm, {});
+  const [buyState, buyAction, isBuyPending] = useActionState(buyForm, {});
+
   useEffect(() => {
-  if (state.success === true) {
-    toast.success(state.message ?? "Added to cart");
-  } else if (state.success === false) {
-    toast.error(state.message ?? "Something went wrong");
-  }
-}, [state]);
+    if (state.success === true) {
+      toast.success(state.message ?? "Added to cart");
+    } else if (state.success === false) {
+      toast.error(state.message ?? "Something went wrong");
+    }
+  }, [state]);
+
+  // NEW: handle buyNow result
+  useEffect(() => {
+    if (buyState?.success === true && buyState.redirectTo) {
+      router.push(buyState.redirectTo);
+    } else if (buyState?.success === false) {
+      toast.error(buyState.errors ?? "Something went wrong");
+    }
+  }, [buyState, router]);
 
   return (
     <>
@@ -44,39 +77,7 @@ export default function ProductInfo({ product, sizes, colors }: ProductProp) {
             {product?.price}NGN
           </div>
         </div>
-        <form action={action} className="grid gap-3">
-          <input
-            type="text"
-            className="hidden"
-            name="productId"
-            defaultValue={product.id}
-          />
-          <input
-            type="text"
-            className="hidden"
-            name="name"
-            defaultValue={product.name}
-          />
-          <input
-            type="text"
-            className="hidden"
-            name="slug"
-            defaultValue={product.slug}
-          />
-          <input
-            type="text"
-            className="hidden"
-            name="image"
-            defaultValue={product.images[0]}
-          />
-          <input
-            type="text"
-            className="hidden"
-            name="price"
-            defaultValue={Number(product.price)}
-          />
-          <input type="hidden" name="size" value={selectedSize} />
-          <input type="hidden" name="color" value={selectedColor} />
+        <form className="grid gap-3">
           <SizeContainer
             guide={product.guide}
             sizes={sizes}
@@ -91,9 +92,13 @@ export default function ProductInfo({ product, sizes, colors }: ProductProp) {
           <div className="grid items-center gap-3">
             <div className="grid grid-cols-[1fr_3fr] gap-4">
               <IncreDecre />
-              <AddToCart isPending={isPending}/>
+              <AddToCart isPending={isPending} action={action} />
             </div>
-            <Button className="h-13 hover:cursor-pointer hover:opacity-80" type="button">
+            <Button
+              className={`h-13 hover:cursor-pointer hover:opacity-80 ${isBuyPending ? "opacity-50 cursor-not-allowed" : ""}`}
+              formAction={buyAction}
+              disabled={isBuyPending}
+            >
               Buy it Now
             </Button>
           </div>

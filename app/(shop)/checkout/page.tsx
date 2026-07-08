@@ -1,35 +1,34 @@
-// app/shipping-address/page.tsx
 import { auth } from "@/auth";
-import { getMyCart } from "@/actions/cart.action";
-import { GetUserById } from "@/actions/user.action";
+import { getCheckoutData } from "@/actions/checkout.action"; // moved — see note below
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
-import ShippingAddressForm from "./shipping-address";
-import OrderSummary from "./order-summary";
+import CheckoutClient from "./checkout-client";
 
 export const metadata: Metadata = { title: "Checkout" };
 
-export default async function CheckOutPage() {
-  const cart = await getMyCart();
-  if (!cart || cart.items.length === 0) redirect("/cart");
+interface CheckoutPageProps {
+  searchParams: Promise<{
+    source?: string;
+    productId?: string;
+    qty?: string;
+    size?: string;
+    color?: string;
+  }>;
+}
 
+export default async function CheckOutPage({ searchParams }: CheckoutPageProps) {
   const session = await auth();
   const userId = session?.user?.id;
-  if (!userId) throw new Error("no user id");
+  if (!userId) redirect("/login?callbackUrl=/shipping-address");
 
-  const user = await GetUserById(userId);
+  const params = await searchParams;
+  const checkoutData = await getCheckoutData(userId, params);
+
+  if (!checkoutData || checkoutData.items.length === 0) redirect("/cart");
 
   return (
     <div className="min-h-screen grid md:grid-cols-[1fr_420px] lg:grid-cols-[1fr_480px]">
-      {/* left — form */}
-      <div className="px-6 md:px-12 lg:px-20 py-10 border-r border-border">
-        <ShippingAddressForm/>
-      </div>
-
-      {/* right — order summary, sticky on desktop */}
-      <div className="md:sticky md:top-0 md:h-screen md:overflow-y-auto order-first md:order-last">
-        <OrderSummary cart={cart} />
-      </div>
+      <CheckoutClient initialCart={checkoutData} />
     </div>
   );
 }

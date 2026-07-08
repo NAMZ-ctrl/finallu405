@@ -2,18 +2,19 @@
 
 import {
   signInFormSchema,
-  SignInInput,
   SignInError,
   ShippingAddress,
   ShippingAddressSchema,
   SignUpError,
   SignUpSchema,
 } from "@/libs/validators";
-import { success, z } from "zod";
+import { z } from "zod";
 import { auth, signIn, signOut } from "@/auth";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { prisma } from "@/db/db";
-import { hash, hashSync } from "bcrypt-ts-edge";
+import { hashSync } from "bcrypt-ts-edge";
+import { calcShipping } from "@/libs/shipping";
+import { round2 } from "@/libs/helper";
 
 interface ActionState {
   errors?: SignInError;
@@ -21,7 +22,6 @@ interface ActionState {
   message?: string;
 }
 
-// types/index.ts or validators.ts
 type SignUpFieldErrors = {
   name?: string[] | undefined;
   email?: string[] | undefined;
@@ -30,7 +30,7 @@ type SignUpFieldErrors = {
 };
 
 export type SignUpActionState =
-  | {}                                                          // ← initial empty state
+  | {}
   | { errors: SignUpFieldErrors; success?: undefined; message?: undefined }
   | { success: boolean; message: string; errors?: undefined };
 
@@ -46,7 +46,6 @@ export async function signInWithCredentials(
       const errors = z.flattenError(user.error).fieldErrors;
       return { errors };
     }
-    console.log(user.data.email);
     await signIn("credentials", {
       email: user.data.email,
       password: user.data.password,
@@ -54,10 +53,8 @@ export async function signInWithCredentials(
     });
     return { success: true, message: "Signed in Successfully" };
   } catch (error) {
-    console.log(error);
-    if (isRedirectError(error)) {
-      throw error;
-    }
+    if (isRedirectError(error)) throw error;
+    console.error("signInWithCredentials error:", error);
     return { success: false, message: "Invalid email or password" };
   }
 }
@@ -80,18 +77,13 @@ export async function signUpUser(
       return { errors };
     }
 
-    // ✅ check if email already exists
     const existingUser = await prisma.user.findFirst({
       where: { email: newUser.data.email },
     });
     if (existingUser) {
-      return {
-        success: false,
-        message: "email aready exists",
-      };
+      return { success: false, message: "Email already exists" };
     }
 
-    // keep plain password before hashing for auto sign-in
     const plainPassword = newUser.data.password;
     const hashedPassword = hashSync(plainPassword, 10);
 
@@ -99,11 +91,10 @@ export async function signUpUser(
       data: {
         name: newUser.data.name,
         email: newUser.data.email,
-        password: hashedPassword,  // ✅ don't mutate newUser.data directly
+        password: hashedPassword,
       },
     });
 
-    // ✅ sign in after successful registration
     await signIn("credentials", {
       email: newUser.data.email,
       password: plainPassword,
@@ -111,9 +102,7 @@ export async function signUpUser(
 
     return { success: true, message: "Account created successfully" };
   } catch (error) {
-    // ✅ always rethrow redirect errors — next-auth needs them
     if (isRedirectError(error)) throw error;
-
     console.error("signUpUser error:", error);
     return { success: false, message: "Something went wrong. Please try again." };
   }
@@ -121,41 +110,48 @@ export async function signUpUser(
 
 // Get user by ID
 export async function GetUserById(userId: string) {
-  const user = await prisma.user.findFirst({
-    where: { id: userId },
-  });
-  if (!user) throw new Error("user not found");
+  const user = await prisma.user.findFirst({ where: { id: userId } });
+  if (!user) throw new Error("User not found");
   return user;
 }
 
-// update the user address
+// update the user address — and recalc cart shipping to match the new address
 export async function updateUserAddress(data: ShippingAddress) {
   try {
     const session = await auth();
-
     const currentUser = await prisma.user.findFirst({
       where: { id: session?.user?.id },
     });
-
-    if (!currentUser) {
-      throw new Error("user not found");
-    }
+    if (!currentUser) throw new Error("User not found");
 
     const address = ShippingAddressSchema.safeParse(data);
     if (!address.success) {
       const errors = z.flattenError(address.error).fieldErrors;
-      return { errors };
+      return { success: false, errors };
     }
+
     await prisma.user.update({
       where: { id: currentUser.id },
       data: { address: address.data },
     });
 
-    return {
-      success: true,
-      error: "user updated successfully",
-    };
+    // recalc shipping on whatever cart this user currently has
+    const cart = await prisma.cart.findFirst({ where: { userId: currentUser.id } });
+    if (cart) {
+      const shippingPrice = await calcShipping(address.data.state, address.data.city);
+      const itemsPrice = Number(cart.itemsPrice);
+      const taxPrice = Number(cart.taxPrice);
+      const totalPrice = round2(itemsPrice + shippingPrice + taxPrice);
+
+      await prisma.cart.update({
+        where: { id: cart.id },
+        data: { shippingPrice, totalPrice },
+      });
+    }
+
+    return { success: true, message: "Address updated successfully" };
   } catch (error) {
-    return { success: false, message: error };
+    console.error("updateUserAddress error:", error);
+    return { success: false, message: "Something went wrong. Please try again." };
   }
 }

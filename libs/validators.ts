@@ -1,4 +1,4 @@
-import { coerce, email, z } from "zod";
+import { z } from "zod";
 
 export const insertProductSchema = z.object({
   name: z.string().min(3, "Product name must be at least 3 characters long"),
@@ -44,17 +44,38 @@ export const insertCartSchema = z.object({
   userId: z.string().optional().nullable(),
 });
 
-// shipping address schema
+// schema for instant buy
+export const instantBuySchema = z.object({
+  productID: z.string().min(1, "id is required"),
+  name: z.string().min(1, "name is required"),
+  slug: z.string().min(1, "slug is required"),
+  qty: z.coerce.number(),
+  size: z.string().min(1, "size is required"),
+  color: z.string().min(1, "color is required"),
+  image: z.string().min(1, "Image is required"),
+  price: z.coerce.number(),
+  userID: z.string().min(1, "user id is required"),
+})
 
+// Nigerian states — used to restrict the shipping address form to real states
+export const NIGERIAN_STATES = [
+  "Abia", "Adamawa", "Akwa Ibom", "Anambra", "Bauchi", "Bayelsa", "Benue",
+  "Borno", "Cross River", "Delta", "Ebonyi", "Edo", "Ekiti", "Enugu",
+  "Gombe", "Imo", "Jigawa", "Kaduna", "Kano", "Katsina", "Kebbi", "Kogi",
+  "Kwara", "Lagos", "Nasarawa", "Niger", "Ogun", "Ondo", "Osun", "Oyo",
+  "Plateau", "Rivers", "Sokoto", "Taraba", "Yobe", "Zamfara", "FCT",
+] as const;
+
+// shipping address schema — locked to Nigeria only, state restricted to real states
 export const ShippingAddressSchema = z.object({
   email: z.email('email is required'),
-  country: z.string().min(1, 'country is required'),
+  country: z.literal("Nigeria", { message: "We currently only ship within Nigeria" }),
   firstName: z.string().min(1, 'name must be at least one character'),
-  lastName: z.string().min(1, 'country is required'),
+  lastName: z.string().min(1, 'last name is required'),
   address: z.string().min(1, 'address is required'),
   suite: z.string().optional(),
   city: z.string().min(1, 'city must be at least one character'),
-  state: z.string().min(1, 'state must be at least one character'),
+  state: z.enum(NIGERIAN_STATES, { message: "Please select a valid Nigerian state" }),
   postalCode: z.string().min(2, "must at least be two characters"),
   phoneNumber: z.string().min(2, "must at least be two characters")
 })
@@ -67,6 +88,29 @@ export const SignUpSchema = z.object({
   confirmPassword: z.string().min(3, 'password must be at least 6 characters'),
 }).refine((data) => data.password === data.confirmPassword, {message: 'password does not match', path: ['confirmPassword']});
 
+// schema for order 
+export const insertOrderSchema = z.object({
+  userId: z.string().min(1, "user id is required"),
+  itemsPrice: z.coerce.number(),
+  totalPrice: z.coerce.number(),
+  shippingPrice: z.coerce.number(),
+  taxPrice: z.coerce.number(),
+  shippingAddress: ShippingAddressSchema,
+  paymentMethod: z.string().min(1, "payment method is required"),
+
+})
+
+// schema for inserting order items
+export const insertOrderItemSchema = z.object({
+  productId: z.string().min(1, "product id is required"),
+  slug: z.string().min(1, "slug is required"),
+  image: z.string().min(1, "image is required"),
+  name: z.string().min(1, "name is required"),
+  price: z.coerce.number(),
+  qty: z.coerce.number(),
+
+})
+
 export type SignInInput = z.infer<typeof signInFormSchema>;
 export type SignUpInput = z.infer<typeof SignUpSchema>;
 export type SignUpError = z.core.$ZodFlattenedError<SignUpInput>["fieldErrors"];
@@ -77,3 +121,18 @@ export type InsertCart = z.infer<typeof insertCartSchema>;
 export type Cart = z.infer<typeof cartSchema>;
 export type CartError = z.core.$ZodFlattenedError<Cart>["fieldErrors"]
 export type InsertCartError = z.core.$ZodFlattenedError<InsertCart>["fieldErrors"];
+export type InsertItemOrder = z.infer<typeof insertOrderSchema>;
+export type Order= z.infer<typeof insertCartSchema> & {
+  id : string;
+  createdAt: Date;
+  updatedAt: Date;
+  paidAt: Date | null;
+  isPaid: boolean;
+  isDelivered: boolean;
+  DeliveredAt: Date | null;
+  orderItems: z.infer<typeof insertOrderItemSchema>[];
+  user: {
+    email: string;
+    name: string;};
+  
+};

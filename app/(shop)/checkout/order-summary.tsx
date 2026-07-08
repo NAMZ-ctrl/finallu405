@@ -2,16 +2,30 @@
 import Image from "next/image";
 import { CircleHelp } from "lucide-react";
 import { formatCurrency } from "@/libs/helper";
-import { InsertCart } from "@/libs/validators";
+import { Cart } from "@/libs/validators";
 
-export default function OrderSummary({ cart }: { cart: InsertCart }) {
+interface OrderSummaryProps {
+  cart: {
+    items: Cart[];
+    itemsPrice: number;
+    shippingPrice: number;
+    taxPrice: number;
+    totalPrice: number;
+  };
+  isCalculatingShipping?: boolean;
+}
+
+function PriceSkeleton({ className = "w-20 h-4" }: { className?: string }) {
+  return <span className={`inline-block ${className} rounded bg-muted-foreground/20 animate-pulse`} />;
+}
+
+export default function OrderSummary({ cart, isCalculatingShipping }: OrderSummaryProps) {
   return (
     <div className="bg-muted/40 border-l border-border px-8 py-10 min-h-full">
       {/* items */}
       <div className="space-y-4 mb-6">
         {cart.items.map((item) => (
-          <div key={item.slug} className="flex items-start gap-3">
-            {/* image with qty badge */}
+          <div key={`${item.slug}-${item.size}-${item.color}-${item.qty}`} className="flex items-start gap-3">
             <div className="relative shrink-0">
               <div className="w-14 h-14 rounded-lg border border-border overflow-hidden bg-background">
                 <Image
@@ -27,7 +41,6 @@ export default function OrderSummary({ cart }: { cart: InsertCart }) {
               </span>
             </div>
 
-            {/* name + variant */}
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium leading-snug">{item.name}</p>
               <p className="text-xs text-muted-foreground mt-0.5">
@@ -36,7 +49,6 @@ export default function OrderSummary({ cart }: { cart: InsertCart }) {
               </p>
             </div>
 
-            {/* price */}
             <span className="text-sm font-medium shrink-0">
               {formatCurrency(Number(item.price) * Number(item.qty))}
             </span>
@@ -57,7 +69,11 @@ export default function OrderSummary({ cart }: { cart: InsertCart }) {
             <CircleHelp className="size-3.5" />
           </span>
           <span className="text-foreground font-medium">
-            {formatCurrency(Number(cart.shippingPrice))}
+            {isCalculatingShipping ? (
+              <PriceSkeleton />
+            ) : (
+              formatCurrency(Number(cart.shippingPrice))
+            )}
           </span>
         </div>
       </div>
@@ -67,7 +83,11 @@ export default function OrderSummary({ cart }: { cart: InsertCart }) {
         <div className="flex items-baseline gap-1">
           <span className="text-xs text-muted-foreground">NGN</span>
           <span className="text-lg font-semibold">
-            {formatCurrency(Number(cart.totalPrice))}
+            {isCalculatingShipping ? (
+              <PriceSkeleton className="w-24 h-5" />
+            ) : (
+              formatCurrency(Number(cart.totalPrice))
+            )}
           </span>
         </div>
       </div>

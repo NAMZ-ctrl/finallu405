@@ -81,3 +81,23 @@ export type Size = Prisma.SizeModel
  * 
  */
 export type Cart = Prisma.CartModel
+/**
+ * Model Order
+ * 
+ */
+export type Order = Prisma.OrderModel
+/**
+ * Model OrderItem
+ * 
+ */
+export type OrderItem = Prisma.OrderItemModel
+/**
+ * Model ShippingRate
+ * 
+ */
+export type ShippingRate = Prisma.ShippingRateModel
+/**
+ * Model LagosAreaZone
+ * 
+ */
+export type LagosAreaZone = Prisma.LagosAreaZoneModel

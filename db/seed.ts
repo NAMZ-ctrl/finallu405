@@ -1,7 +1,5 @@
-
 import { prisma } from "./db";
 import { sampleData } from "./data";
-
 
 const main = async () => {
   await prisma.size.deleteMany();
@@ -10,6 +8,8 @@ const main = async () => {
   await prisma.session.deleteMany();
   await prisma.verificationToken.deleteMany();
   await prisma.user.deleteMany();
+  await prisma.lagosAreaZone.deleteMany();
+  await prisma.shippingRate.deleteMany();
 
   for (const product of sampleData.products) {
     const { sizes, colors, ...productData } = product;
@@ -20,12 +20,21 @@ const main = async () => {
           create: sizes,
         },
         colors: {
-          create: colors
-        }
+          create: colors,
+        },
       },
     });
   }
-  await prisma.user.createMany({data: sampleData.users})
+
+  await prisma.user.createMany({ data: sampleData.users });
+
+  await prisma.shippingRate.createMany({
+    data: sampleData.shippingRates,
+  });
+
+  await prisma.lagosAreaZone.createMany({
+    data: sampleData.lagosAreaZones,
+  });
 
   console.log("Database seeded successfully.");
 };

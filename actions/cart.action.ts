@@ -38,6 +38,13 @@ const calcPrice = (items: Cart[]) => {
   };
 };
 export async function addToCart(
+  productId: string,
+  name: string,
+  slug: string,
+  image: string,
+  price: number,
+  size: string,
+  color: string,
   prevState: PrevState,
   formData: FormData,
 ): Promise<PrevState> {
@@ -52,12 +59,11 @@ export async function addToCart(
 
     // get cart
     const cart = await getMyCart();
-    console.log("getting my cart", cart);
+    
     // parse and validate item
     // worrking on getting the item
     const userProductData = Object.fromEntries(formData);
-    console.log("user product data", userProductData);
-    const item = cartSchema.safeParse(userProductData);
+    const item = cartSchema.safeParse({...userProductData, productId, name, slug, image, price, size, color});
     console.log("item is", item);
     if (!item.success) {
       const errors = z.flattenError(item.error).fieldErrors;
@@ -85,7 +91,6 @@ export async function addToCart(
         return { errors };
       }
 
-      console.log("cart data", newCart.data);
       // add to database
       await prisma.cart.create({
         data: newCart.data!,
@@ -122,10 +127,6 @@ export async function addToCart(
         (cart.items as Cart[]).find(
           (x) => x.productId === item.data.productId && x.color === item.data.color && x.size === item.data.size,
         )!.qty = existItem.qty + item.data.qty;
-        console.log('color of the item')
-        console.log('the item i am looking for', (cart.items as Cart[]).find(
-          (x) => x.productId === item.data.productId && x.color && item.data.color && x.size && item.data.size,
-        ))
       } else {
         const size = await prisma.size.findFirst({
           where: {

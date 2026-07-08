@@ -3,15 +3,16 @@
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Cart, InsertCart, ShippingAddressSchema } from "@/libs/validators";
+import { ShippingAddressSchema, NIGERIAN_STATES } from "@/libs/validators";
 import { SubmitHandler } from "react-hook-form";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { CircleHelp } from "lucide-react";
-import { startTransition } from "react";
+import { CircleHelp, Info } from "lucide-react";
+import { startTransition, useEffect, useMemo, useState } from "react";
 import { updateUserAddress } from "@/actions/user.action";
+import { State, City } from "country-state-city";
 
 type ShippingAddress = z.infer<typeof ShippingAddressSchema>;
+const NG = "NG";
 
 // reusable floating-label field wrapper
 function Field({
@@ -67,12 +68,11 @@ function SelectField({
           {label}
         </span>
         <select
-          className="w-full bg-transparent border-none outline-none text-sm text-foreground px-3 pb-1.5 appearance-none pr-8 cursor-pointer"
+          className="w-full bg-transparent border-none outline-none text-sm text-foreground px-3 pb-1.5 appearance-none pr-8 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           {...props}
         >
           {children}
         </select>
-        {/* chevron */}
         <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
             <path
@@ -90,32 +90,61 @@ function SelectField({
   );
 }
 
-export default function ShippingAddressForm() {
+interface ShippingAddressFormProps {
+  onAddressChange?: (state: string, city: string) => void;
+}
+
+export default function ShippingAddressForm({ onAddressChange }: ShippingAddressFormProps) {
   const form = useForm<ShippingAddress>({
     resolver: zodResolver(ShippingAddressSchema),
     defaultValues: {
       email: "",
-      country: "",
+      country: "Nigeria",
       firstName: "",
       lastName: "",
       address: "",
       suite: "",
       city: "",
-      state: "",
+      state: "" as ShippingAddress["state"],
       postalCode: "",
       phoneNumber: "",
     },
   });
 
-  const onSubmit: SubmitHandler<z.infer<typeof ShippingAddressSchema>> = async (data: ShippingAddress) => {
-   startTransition(async () => {
-    const res = await updateUserAddress(data);
-    if (!res.success){
-      console.log('error')
-      return;
+  // form.state holds the real state NAME (e.g. "Lagos"), matching the z.enum.
+  // We keep a separate local isoCode just to drive the City lookup from country-state-city.
+  const [stateIso, setStateIso] = useState("");
+  const stateName = form.watch("state");
+  const cityName = form.watch("city");
+
+  const states = useMemo(() => State.getStatesOfCountry(NG), []);
+  const cities = useMemo(
+    () => (stateIso ? City.getCitiesOfState(NG, stateIso) : []),
+    [stateIso],
+  );
+
+  useEffect(() => {
+    form.setValue("city", "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stateName]);
+
+  // notify the parent (CheckoutClient) whenever state/city changes,
+  // so the order summary shipping price recalculates live
+  useEffect(() => {
+    if (stateName) {
+      onAddressChange?.(stateName, cityName);
     }
-    
-   })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stateName, cityName]);
+
+  const onSubmit: SubmitHandler<ShippingAddress> = async (data) => {
+    startTransition(async () => {
+      const res = await updateUserAddress(data);
+      if (!res.success) {
+        console.log("error", res);
+        return;
+      }
+    });
   };
 
   return (
@@ -123,6 +152,12 @@ export default function ShippingAddressForm() {
       onSubmit={form.handleSubmit(onSubmit)}
       className="max-w-lg mx-auto py-8 px-4 grid gap-8"
     >
+      {/* Nigeria-only notice */}
+      <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+        <Info className="size-4 mt-0.5 shrink-0" />
+        <span>We currently only deliver within Nigeria. Other countries are coming soon.</span>
+      </div>
+
       {/* Contact */}
       <section className="grid gap-3">
         <h2 className="text-lg font-medium">Contact</h2>
@@ -149,23 +184,11 @@ export default function ShippingAddressForm() {
       <section className="grid gap-3">
         <h2 className="text-lg font-medium">Delivery</h2>
 
-        {/* country */}
-        <Controller
-          name="country"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <SelectField
-              label="Country / Region"
-              error={fieldState.error?.message}
-              {...field}
-            >
-              <option value="Nigeria">Nigeria</option>
-              <option value="Ghana">Ghana</option>
-              <option value="UK">United Kingdom</option>
-              <option value="US">United States</option>
-            </SelectField>
-          )}
-        />
+        {/* country fixed to Nigeria, hidden field keeps it in the form payload */}
+        <input type="hidden" {...form.register("country")} />
+        <Field label="Country / Region">
+          <span className="text-sm text-foreground">Nigeria</span>
+        </Field>
 
         {/* first + last name */}
         <div className="grid grid-cols-2 gap-3">
@@ -226,21 +249,8 @@ export default function ShippingAddressForm() {
           )}
         />
 
-        {/* city + state + postal */}
+        {/* state + city + postal */}
         <div className="grid grid-cols-3 gap-3">
-          <Controller
-            name="city"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field label="City" error={fieldState.error?.message}>
-                <input
-                  {...field}
-                  placeholder="Lagos"
-                  className="w-full bg-transparent border-none outline-none text-sm text-foreground placeholder:text-muted-foreground"
-                />
-              </Field>
-            )}
-          />
           <Controller
             name="state"
             control={form.control}
@@ -248,15 +258,55 @@ export default function ShippingAddressForm() {
               <SelectField
                 label="State"
                 error={fieldState.error?.message}
-                {...field}
+                value={stateIso}
+                onChange={(e) => {
+                  const iso = e.target.value;
+                  setStateIso(iso);
+                  const name = states.find((s) => s.isoCode === iso)?.name ?? "";
+                  field.onChange(name); // store the real name, matching z.enum(NIGERIAN_STATES)
+                }}
               >
-                <option value="Lagos">Lagos</option>
-                <option value="Abuja">Abuja</option>
-                <option value="Rivers">Rivers</option>
-                <option value="Oyo">Oyo</option>
+                <option value="">Select state</option>
+                {states.map((s) => (
+                  <option key={s.isoCode} value={s.isoCode}>
+                    {s.name}
+                  </option>
+                ))}
               </SelectField>
             )}
           />
+
+          <Controller
+            name="city"
+            control={form.control}
+            render={({ field, fieldState }) =>
+              cities.length > 0 ? (
+                <SelectField
+                  label="City"
+                  error={fieldState.error?.message}
+                  disabled={!stateIso}
+                  {...field}
+                >
+                  <option value="">Select city</option>
+                  {cities.map((city) => (
+                    <option key={city.name} value={city.name}>
+                      {city.name}
+                    </option>
+                  ))}
+                </SelectField>
+              ) : (
+                <Field label="City" error={fieldState.error?.message}>
+                  <input
+                    {...field}
+                    disabled={!stateIso}
+                    placeholder="e.g. Ikeja"
+                    className="w-full bg-transparent border-none outline-none text-sm text-foreground placeholder:text-muted-foreground disabled:opacity-50"
+                  />
+                </Field>
+              )
+            }
+          />
+
           <Controller
             name="postalCode"
             control={form.control}
