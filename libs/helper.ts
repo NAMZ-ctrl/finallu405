@@ -38,3 +38,7 @@ export function formatCurrency(amount: number | string | null){
     }
     return NaN
 }
+
+export function formatId(id: string) {
+  return `..${id.substring(id.length - 6)}`;
+}

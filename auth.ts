@@ -102,7 +102,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       // array of regex patterns of path we want to protect
       const protectedPaths = [
         /\/checkout/,
-        /\/admin/
+        /\/admin/,
+        /\/user\/(.*)/,
+        /\/order\/(.*)/
       ]
 
       // get pathname for the url object

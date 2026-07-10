@@ -2,39 +2,45 @@
 import type { Product } from "@/app/generated/prisma/client";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
 
-export default function EachProduct({ product }: { product: Product }) {
-  const [imageIdx, setImageIdx] = useState(0);
+interface EachProductProps {
+  product: Product;
+  isOutOfStock?: boolean;
+}
 
+export default function EachProduct({ product, isOutOfStock }: EachProductProps) {
   return (
     <Link
       href={`/products/${product.slug}`}
-      className="group block w-40 sm:w-50 border border-border rounded-xl overflow-hidden bg-background hover:border-foreground/30 transition-colors duration-200"
+      className="group block w-40 sm:w-50"
     >
       {/* image */}
-      <div
-        className="relative bg-muted w-full aspect-square overflow-hidden"
-        onMouseEnter={() => {
-          if (product.images.length > 1) setImageIdx(1);
-        }}
-        onMouseLeave={() => setImageIdx(0)}
-      >
+      <div className="relative bg-muted w-full aspect-square overflow-hidden rounded-xl">
         <Image
-          src={product.images[imageIdx]}
+          src={product.images[0]}
           alt={product.name}
           fill
-          className="object-cover transition-opacity duration-300"
+          className="object-cover transition-transform duration-300 ease-out group-hover:scale-105 group-hover:-rotate-2"
           sizes="200px"
         />
+
+        {isOutOfStock && (
+          <span
+            className="absolute top-3 right-3 bg-neutral-100 text-black text-xs font-semibold px-3 py-1.5 rounded-full
+              opacity-0 -translate-y-1 transition-all duration-200 ease-out
+              group-hover:opacity-100 group-hover:translate-y-0"
+          >
+            Sold out
+          </span>
+        )}
       </div>
 
       {/* info */}
-      <div className="px-3 py-3">
-        <p className="text-sm font-medium leading-snug line-clamp-2 text-foreground">
-          {product.name}
+      <div className="pt-3">
+        <p className="text-sm font-bold text-foreground line-clamp-2">
+          {product.name.toUpperCase()}
         </p>
-        <p className="text-sm text-muted-foreground mt-1">
+        <p className="text-sm text-foreground mt-1">
           ₦{Number(product.price).toLocaleString()}
         </p>
       </div>

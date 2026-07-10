@@ -155,3 +155,21 @@ export async function updateUserAddress(data: ShippingAddress) {
     return { success: false, message: "Something went wrong. Please try again." };
   }
 }
+
+// actions/user.action.ts — add this
+export async function updateUserProfile(data: { name: string; email: string }) {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) throw new Error("Not authenticated");
+
+    await prisma.user.update({
+      where: { id: session.user.id },
+      data: { name: data.name, email: data.email },
+    });
+
+    return { success: true, message: "Profile updated successfully" };
+  } catch (error) {
+    console.error("updateUserProfile error:", error);
+    return { success: false, message: "Something went wrong. Please try again." };
+  }
+}

@@ -4,6 +4,12 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* UploadThing custom variants — required for ut-button:/ut-label:/etc. classes to work under Tailwind v4 */
+@custom-variant ut-button (&:is([data-ut-element="button"]));
+@custom-variant ut-allowed-content (&:is([data-ut-element="allowed-content"]));
+@custom-variant ut-label (&:is([data-ut-element="label"]));
+@custom-variant ut-upload-icon (&:is([data-ut-element="upload-icon"]));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
