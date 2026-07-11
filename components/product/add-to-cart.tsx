@@ -8,21 +8,24 @@ import { flyToCart } from "@/libs/fly-to-cart";
 export default function AddToCart({
   isPending,
   action,
+  disabled,
 }: {
   isPending: boolean;
   action: (payload: FormData) => void;
+  disabled?: boolean;
 }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const isDisabled = isPending || disabled;
 
   return (
     <Button
       ref={buttonRef}
-      className="h-13 rounded-2xl hover:cursor-pointer hover:opacity-80"
+      className="h-13 rounded-2xl hover:cursor-pointer hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
       type="submit"
       formAction={action}
-      disabled={isPending}
+      disabled={isDisabled}
       onClick={() => {
-        if (buttonRef.current) flyToCart(buttonRef.current);
+        if (buttonRef.current && !isDisabled) flyToCart(buttonRef.current);
       }}
     >
       <ShoppingBagIcon />

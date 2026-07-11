@@ -10,15 +10,19 @@ interface SizeProp {
   sizes: Size[];
   setSelectedSize: React.Dispatch<React.SetStateAction<string>>;
   selectedSize: string;
-  guide: string;   // ← pass the guide image url down
+  guide: string;
 }
 
-export default function SizeContainer({ sizes, setSelectedSize, selectedSize, guide }: SizeProp) {
-  const { handleOpenClick } = useModal(); // ← hook, not .getState()
+export default function SizeContainer({
+  sizes,
+  setSelectedSize,
+  selectedSize,
+  guide,
+}: SizeProp) {
+  const { handleOpenClick } = useModal();
 
   return (
     <div className="grid gap-4">
-      {/* size guide trigger */}
       <button
         type="button"
         onClick={handleOpenClick}
@@ -31,33 +35,45 @@ export default function SizeContainer({ sizes, setSelectedSize, selectedSize, gu
       <fieldset className="flex flex-col gap-3">
         <legend className="font-bold">Size</legend>
         <div className="flex flex-wrap gap-2 mt-2">
-          {sizes.map((size, index) => (
-            <div key={index}>
-              <input
-                type="radio"
-                id={size.name}
-                name="size"
-                className="hidden"
-                value={size.name}
-                checked={selectedSize === size.name}
-                onChange={(e) => setSelectedSize(e.target.value)}
-              />
-              <label
-                htmlFor={size.name}
-                className={`border-2 w-14 h-10 rounded-2xl flex items-center justify-center p-2 hover:cursor-pointer transition-colors duration-200 text-sm font-medium
-                  ${selectedSize === size.name
-                    ? "bg-black text-white border-black"
-                    : "bg-white text-black border-gray-200 hover:border-gray-400"
-                  }`}
-              >
-                {size.name}
-              </label>
-            </div>
-          ))}
+          {sizes.map((size, index) => {
+            const outOfStock = Number(size.quantity) <= 0;
+
+            return (
+              <div key={index}>
+                <input
+                  type="radio"
+                  id={size.name}
+                  name="size"
+                  className="hidden"
+                  value={size.name}
+                  checked={selectedSize === size.name}
+                  disabled={outOfStock}
+                  onChange={(e) => setSelectedSize(e.target.value)}
+                />
+                <label
+                  htmlFor={size.name}
+                  className={`relative border-2 w-14 h-10 rounded-2xl flex items-center justify-center p-2 transition-colors duration-200 text-sm font-medium
+                    ${
+                      outOfStock
+                        ? "bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed"
+                        : selectedSize === size.name
+                          ? "bg-black text-white border-black hover:cursor-pointer"
+                          : "bg-white text-black border-gray-200 hover:border-gray-400 hover:cursor-pointer"
+                    }`}
+                >
+                  {size.name}
+                  {outOfStock && (
+                    <span className="absolute inset-0 flex items-center justify-center">
+                      <span className="w-[85%] h-[1.5px] bg-gray-400 rotate-[-8deg]" />
+                    </span>
+                  )}
+                </label>
+              </div>
+            );
+          })}
         </div>
       </fieldset>
 
-      {/* render the modal here inside SizeContainer so it's scoped */}
       <SizeGuide guide={guide} />
     </div>
   );

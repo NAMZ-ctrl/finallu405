@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { randomUUID } from "crypto";
 import { z } from "zod";
 import {
   Cart,
@@ -19,6 +20,7 @@ interface PrevState {
   message?: string;
   success?: boolean;
 }
+
 const calcPrice = (items: Cart[]) => {
   const itemsPrice = round2(
       items.reduce(
@@ -37,6 +39,26 @@ const calcPrice = (items: Cart[]) => {
     totalPrice: Number(totalPrice.toFixed(2)),
   };
 };
+
+// Reads the cart session cookie, creating it if it doesn't exist yet.
+// This is the ONLY place that should ever call cookies().set() for this —
+// safe here because every caller of this function is a Server Action.
+async function getOrCreateCartSessionId(): Promise<string> {
+  const cookieStore = await cookies();
+  const existing = cookieStore.get("sessionCartId")?.value;
+  if (existing) return existing;
+
+  const newId = randomUUID();
+  cookieStore.set("sessionCartId", newId, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 30, // 30 days
+  });
+  return newId;
+}
+
 export async function addToCart(
   productId: string,
   name: string,
@@ -49,35 +71,40 @@ export async function addToCart(
   formData: FormData,
 ): Promise<PrevState> {
   try {
-    // check for cart cookie
-    const sessionCartId = (await cookies()).get("sessionCartId")?.value;
-    if (!sessionCartId) throw new Error("cart session not found");
+    // get or create the cart session — this creates the cookie on first add
+    const sessionCartId = await getOrCreateCartSessionId();
 
-    // get session and user ID
     const session = await auth();
     const userId = session?.user?.id ? (session.user.id as string) : undefined;
 
-    // get cart
     const cart = await getMyCart();
-    
-    // parse and validate item
-    // worrking on getting the item
+
     const userProductData = Object.fromEntries(formData);
-    const item = cartSchema.safeParse({...userProductData, productId, name, slug, image, price, size, color});
-    console.log("item is", item);
+    const item = cartSchema.safeParse({
+      ...userProductData,
+      productId,
+      name,
+      slug,
+      image,
+      price,
+      size,
+      color,
+    });
+
     if (!item.success) {
       const errors = z.flattenError(item.error).fieldErrors;
       const firstError =
         errors.size?.[0] ??
         errors.color?.[0] ??
         "Please select a size and color";
-      return { errors, message: firstError, success: false }; // ← add success: false
+      return { errors, message: firstError, success: false };
     }
-    // find product in the database
+
     const product = await prisma.product.findFirst({
       where: { id: item.data.productId },
     });
     if (!product) throw new Error("Product not found");
+
     if (!cart) {
       const newCart = insertCartSchema.safeParse({
         userId: userId,
@@ -91,14 +118,10 @@ export async function addToCart(
         return { errors };
       }
 
-      // add to database
       await prisma.cart.create({
         data: newCart.data!,
       });
 
-      // get the size
-
-      // revlidate product page
       revalidatePath(`products/${product.slug}`);
 
       return {
@@ -112,6 +135,7 @@ export async function addToCart(
           x.size === item.data.size &&
           x.color === item.data.color,
       );
+
       if (existItem) {
         const size = await prisma.size.findFirst({
           where: {
@@ -119,13 +143,16 @@ export async function addToCart(
             name: item.data.size,
           },
         });
-        // check stock
+
         if (Number(size?.quantity!) < Number(existItem.qty + 1)) {
           throw new Error("Not enough stock");
         }
-        // increase the quantity
+
         (cart.items as Cart[]).find(
-          (x) => x.productId === item.data.productId && x.color === item.data.color && x.size === item.data.size,
+          (x) =>
+            x.productId === item.data.productId &&
+            x.color === item.data.color &&
+            x.size === item.data.size,
         )!.qty = existItem.qty + item.data.qty;
       } else {
         const size = await prisma.size.findFirst({
@@ -134,15 +161,12 @@ export async function addToCart(
             name: item.data.size,
           },
         });
-        // if the item does not exist in cart
-        // check stock
+
         if (size?.quantity! < 1) throw new Error("Not enough stock");
 
-        // add items to cart
         cart.items.push(item.data);
       }
 
-      // save to database
       await prisma.cart.update({
         where: { id: cart.id },
         data: {
@@ -173,9 +197,8 @@ export async function increaseQty(
   color: string,
 ): Promise<PrevState> {
   try {
-    const sessionCartId = (await cookies()).get("sessionCartId")?.value;
-    if (!sessionCartId) throw new Error("cart session not found");
-
+    // no manual cookie check needed — getMyCart() now safely returns
+    // undefined instead of throwing, and "no cart" is handled right below
     const cart = await getMyCart();
     if (!cart) throw new Error("Cart not found");
 
@@ -214,15 +237,15 @@ export async function increaseQty(
 }
 
 export async function getMyCart() {
-  // check for cart cookie
+  // no session cookie yet is a normal, valid state — not an error.
+  // Returning undefined lets every caller (including Server Component
+  // renders, like the header) handle "no cart" gracefully instead of crashing.
   const sessionCartId = (await cookies()).get("sessionCartId")?.value;
-  if (!sessionCartId) throw new Error("cart session not found");
+  if (!sessionCartId) return undefined;
 
-  // get session and user ID
   const session = await auth();
   const userId = session?.user?.id ? (session.user.id as string) : undefined;
 
-  // get user cart from database
   const cart = await prisma.cart.findFirst({
     where: userId ? { userId: userId } : { sessionCartId: sessionCartId },
   });
@@ -238,40 +261,37 @@ export async function getMyCart() {
   };
 }
 
-export async function removeItemFromCart(productId: string, color: string, size:string) {
+export async function removeItemFromCart(
+  productId: string,
+  color: string,
+  size: string,
+) {
   try {
-    // check for cart cookie
-    const sessionCartId = (await cookies()).get("sessionCartId")?.value;
-    if (!sessionCartId) throw new Error("cart session not found");
-
-    // Get product
     const product = await prisma.product.findFirst({
       where: { id: productId },
     });
     if (!product) throw new Error("product not found");
 
-    // Get user cart
     const cart = await getMyCart();
     if (!cart) throw new Error("Cart not found");
 
-    // check for item
-    const exist = (cart.items as Cart[]).find((x) => x.productId === productId && x.color === color && x.size === size);
+    const exist = (cart.items as Cart[]).find(
+      (x) => x.productId === productId && x.color === color && x.size === size,
+    );
     if (!exist) throw new Error("Item not found");
 
-    // if only one qunatity
     if (Number(exist.qty) === 1) {
-      // remove from cart
-     
       cart.items = (cart.items as Cart[]).filter(
-        (x) => (x.productId !== productId || x.color !== color || x.size !== size),
+        (x) =>
+          x.productId !== productId || x.color !== color || x.size !== size,
       );
     } else {
-      // DECREASE QTY
-      (cart.items as Cart[]).find((x) => x.productId === productId && x.color === color && x.size === size)!.qty =
-        Number(exist.qty) - 1;
+      (cart.items as Cart[]).find(
+        (x) =>
+          x.productId === productId && x.color === color && x.size === size,
+      )!.qty = Number(exist.qty) - 1;
     }
 
-    // update cart in database
     await prisma.cart.update({
       where: { id: cart.id },
       data: {

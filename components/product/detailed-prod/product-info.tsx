@@ -30,7 +30,29 @@ export default function ProductInfo({ product, sizes, colors }: ProductProp) {
   const incrementCart = useCartStore((s) => s.increment);
 
   const hasDiscount = product.discount > 0;
-  const discountedPrice = getDiscountedPrice(Number(product.price), product.discount);
+  const discountedPrice = getDiscountedPrice(
+    Number(product.price),
+    product.discount,
+  );
+
+  // stock for whichever size is currently selected
+  const selectedSizeData = sizes.find((s) => s.name === selectedSize);
+  const availableStock = selectedSizeData
+    ? Number(selectedSizeData.quantity)
+    : undefined;
+
+  // must have a size picked, that size must be in stock, and qty can't exceed it
+  const canAddToCart =
+    !!selectedSize &&
+    availableStock !== undefined &&
+    availableStock > 0 &&
+    qty <= availableStock;
+
+  // reset qty to 1 whenever size changes, so a qty chosen for one size
+  // doesn't silently carry over and exceed a smaller stock count
+  useEffect(() => {
+    setQty(1);
+  }, [selectedSize]);
 
   const actionForm = addToCart.bind(
     null,
@@ -112,13 +134,17 @@ export default function ProductInfo({ product, sizes, colors }: ProductProp) {
           />
           <div className="grid items-center gap-3">
             <div className="grid grid-cols-[1fr_3fr] gap-4">
-              <IncreDecre qty={qty} setQty={setQty} />
-              <AddToCart isPending={isPending} action={action} />
+              <IncreDecre qty={qty} setQty={setQty} maxQty={availableStock} />
+              <AddToCart
+                isPending={isPending}
+                action={action}
+                disabled={!canAddToCart}
+              />
             </div>
             <Button
-              className={`h-13 hover:cursor-pointer hover:opacity-80 ${isBuyPending ? "opacity-50 cursor-not-allowed" : ""}`}
+              className={`h-13 hover:cursor-pointer hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50 ${isBuyPending ? "opacity-50 cursor-not-allowed" : ""}`}
               formAction={buyAction}
-              disabled={isBuyPending}
+              disabled={isBuyPending || !canAddToCart}
             >
               Buy it Now
             </Button>
