@@ -9,6 +9,7 @@ export const metadata: Metadata = {
 
 export default async function CartPage() {
     const cart = await getMyCart();
+    console.log('real page', cart)
   return (
     <>
       <CartTable cart={cart}/>

@@ -241,11 +241,10 @@ export async function getMyCart() {
   // Returning undefined lets every caller (including Server Component
   // renders, like the header) handle "no cart" gracefully instead of crashing.
   const sessionCartId = (await cookies()).get("sessionCartId")?.value;
-  if (!sessionCartId) return undefined;
 
   const session = await auth();
   const userId = session?.user?.id ? (session.user.id as string) : undefined;
-
+  console.log('user id is ', userId)
   const cart = await prisma.cart.findFirst({
     where: userId ? { userId: userId } : { sessionCartId: sessionCartId },
   });
