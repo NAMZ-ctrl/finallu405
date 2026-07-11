@@ -11,30 +11,41 @@ export default function Hero() {
   const router = useRouter();
 
   useEffect(() => {
+    // Increased to 4000ms so it doesn't feel rushed
     const interval = setInterval(() => {
       setIndex((prev) => (prev + 1) % MobileImages.length);
-    }, 2000);
+    }, 4000);
     return () => clearInterval(interval);
-  }, []); // fixed: empty deps — previously recreated the interval on every render
+  }, []);
 
   const handleStoreClick = (e: React.MouseEvent) => {
     e.preventDefault();
     setIsNavigating(true);
     setTimeout(() => {
       router.push("/collections/all-products");
-    }, 400); // matches the transition duration below
+    }, 400); 
   };
 
   return (
     <section className="w-full h-dvh relative flex flex-col overflow-hidden">
       <LandingHeader />
 
-      <Image
-        src={MobileImages[index]}
-        alt={`images${index}`}
-        className="object-cover w-full h-full absolute z-1 animate-fadein"
-      />
+      {/* Crossfading Image Slideshow */}
+      <div className="absolute inset-0 w-full h-full z-1">
+        {MobileImages.map((src, i) => (
+          <Image
+            key={i}
+            src={src}
+            alt={`Hero Background ${i}`}
+            fill
+            priority={i === 0}
+            className={`object-cover absolute inset-0 transition-opacity duration-1000 ease-in-out
+              ${index === i ? "opacity-100" : "opacity-0"}`}
+          />
+        ))}
+      </div>
 
+      {/* Call to Action Button */}
       <div className="absolute z-2 text-white text-5xl w-full text-center top-1/2 left-1/2 -translate-x-1/2">
         <button
           onClick={handleStoreClick}
@@ -54,7 +65,8 @@ export default function Hero() {
           ${isNavigating ? "opacity-100" : "opacity-0"}`}
       />
 
-      <div className="absolute">
+      {/* Optional decorative arrow */}
+      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-2 animate-bounce">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           height="24px"

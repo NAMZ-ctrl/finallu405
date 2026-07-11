@@ -9,7 +9,6 @@ interface Logo{
 
 
 export default function Footer() {
-    console.log('the footer side')
     const socials: Logo[] = [
         {
             social: instagram,
