@@ -42,3 +42,8 @@ export function formatCurrency(amount: number | string | null){
 export function formatId(id: string) {
   return `..${id.substring(id.length - 6)}`;
 }
+
+export function getDiscountedPrice(price: number, discount: number): number {
+  if (!discount || discount <= 0) return price;
+  return Math.round(price * (1 - discount));
+}

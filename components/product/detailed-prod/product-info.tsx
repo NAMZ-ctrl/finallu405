@@ -14,6 +14,8 @@ import { Product } from "@/app/generated/prisma/client";
 import { Color, Size } from "@/prisma/app/generated/prisma/client";
 import ColorContainer from "./color-comp";
 import { buyNow } from "@/actions/buy.action";
+import { useCartStore } from "@/store/cart-store";
+import { getDiscountedPrice } from "@/libs/helper";
 
 interface ProductProp {
   product: Product;
@@ -24,6 +26,11 @@ export default function ProductInfo({ product, sizes, colors }: ProductProp) {
   const router = useRouter();
   const [selectedColor, setSelectedColor] = useState("");
   const [selectedSize, setSelectedSize] = useState("");
+  const [qty, setQty] = useState(1);
+  const incrementCart = useCartStore((s) => s.increment);
+
+  const hasDiscount = product.discount > 0;
+  const discountedPrice = getDiscountedPrice(Number(product.price), product.discount);
 
   const actionForm = addToCart.bind(
     null,
@@ -51,12 +58,13 @@ export default function ProductInfo({ product, sizes, colors }: ProductProp) {
   useEffect(() => {
     if (state.success === true) {
       toast.success(state.message ?? "Added to cart");
+      incrementCart(qty);
     } else if (state.success === false) {
       toast.error(state.message ?? "Something went wrong");
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
-  // NEW: handle buyNow result
   useEffect(() => {
     if (buyState?.success === true && buyState.redirectTo) {
       router.push(buyState.redirectTo);
@@ -72,11 +80,24 @@ export default function ProductInfo({ product, sizes, colors }: ProductProp) {
           <h1 className="font-bold tracking-wide text-3xl uppercase p-0">
             {product?.name}
           </h1>
-          <div className="font-medium text-xl">
-            <span>&#x20A6;</span>
-            {product?.price}NGN
-          </div>
+
+          {hasDiscount ? (
+            <div className="flex items-baseline gap-3">
+              <span className="font-medium text-xl">
+                ₦{discountedPrice.toLocaleString()}
+              </span>
+              <span className="text-base text-muted-foreground line-through">
+                ₦{Number(product.price).toLocaleString()}
+              </span>
+            </div>
+          ) : (
+            <div className="font-medium text-xl">
+              <span>&#x20A6;</span>
+              {product?.price}NGN
+            </div>
+          )}
         </div>
+
         <form className="grid gap-3">
           <SizeContainer
             guide={product.guide}
@@ -91,7 +112,7 @@ export default function ProductInfo({ product, sizes, colors }: ProductProp) {
           />
           <div className="grid items-center gap-3">
             <div className="grid grid-cols-[1fr_3fr] gap-4">
-              <IncreDecre />
+              <IncreDecre qty={qty} setQty={setQty} />
               <AddToCart isPending={isPending} action={action} />
             </div>
             <Button

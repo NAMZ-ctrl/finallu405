@@ -1,47 +1,108 @@
+// components/header/mobile-menu.tsx
 "use client";
 
-import { useState } from "react";
-import { Menu, X, ChevronRight } from "lucide-react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { NavLink } from "@/types/store";
+import { Menu, X } from "lucide-react";
 
-export default function MobileMenu({ navLinks }: { navLinks: NavLink[] }) {
+interface MobileMenuProps {
+  navLinks: NavLink[];
+  isAdmin?: boolean;
+  isSignedIn?: boolean;
+}
+
+export default function MobileMenu({ navLinks, isAdmin, isSignedIn }: MobileMenuProps) {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+
+  // Close on route change
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  // Lock scroll while open
+  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [open]);
+
+  const links = [
+    ...navLinks,
+    ...(isAdmin ? [{ route: "Admin", path: "/admin/products" }] : []),
+    ...(isSignedIn ? [{ route: "Account", path: "/user" }] : []),
+  ];
 
   return (
     <div className="sm:hidden">
       <button
-        onClick={() => setOpen((o) => !o)}
-        aria-label="Toggle menu"
-        className="flex items-center justify-center"
+        onClick={() => setOpen(true)}
+        aria-label="Open menu"
+        className="p-2 -ml-2 rounded-md hover:bg-muted transition-colors duration-200"
       >
-        {open ? <X size={22} /> : <Menu size={22} />}
+        <Menu size={22} strokeWidth={1.75} />
       </button>
 
-      {open && (
-        <>
-          {/* backdrop */}
-          <div
-            className="fixed inset-0 bg-black/40 z-40"
-            onClick={() => setOpen(false)}
-          />
+      {/* Backdrop */}
+      <div
+        onClick={() => setOpen(false)}
+        aria-hidden
+        className={`fixed inset-0 z-50 bg-black/40 transition-opacity duration-300 ease-out ${
+          open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+        }`}
+      />
 
-          {/* slide-down panel */}
-          <div className="fixed top-15 left-0 right-0 bg-background border-b border-border z-50 px-4 py-3">
-            {navLinks.map((nav, index) => (
+      {/* Panel */}
+      <nav
+        aria-hidden={!open}
+        className={`fixed top-0 left-0 z-50 h-dvh w-[78%] max-w-xs bg-background shadow-2xl
+          transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]
+          ${open ? "translate-x-0" : "-translate-x-full"}`}
+      >
+        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+          <span className="text-sm font-medium tracking-wide uppercase text-foreground/60">
+            Menu
+          </span>
+          <button
+            onClick={() => setOpen(false)}
+            aria-label="Close menu"
+            className="p-2 -mr-2 rounded-md hover:bg-muted transition-colors duration-200"
+          >
+            <X size={20} strokeWidth={1.75} />
+          </button>
+        </div>
+
+        <ul className="flex flex-col px-2 py-3">
+          {links.map((nav, i) => (
+            <li
+              key={nav.path}
+              className="overflow-hidden"
+              style={{
+                transitionProperty: "opacity, transform",
+                transitionDuration: "350ms",
+                transitionTimingFunction: "ease-out",
+                transitionDelay: open ? `${80 + i * 45}ms` : "0ms",
+                opacity: open ? 1 : 0,
+                transform: open ? "translateX(0)" : "translateX(-16px)",
+              }}
+            >
               <Link
-                key={index}
                 href={nav.path}
-                onClick={() => setOpen(false)}
-                className="flex items-center justify-between py-3 text-base font-medium border-b border-border last:border-b-0"
+                className={`block px-4 py-3 rounded-lg text-base font-medium transition-colors duration-200 ${
+                  pathname === nav.path
+                    ? "bg-muted text-foreground"
+                    : "text-foreground/80 hover:bg-muted hover:text-foreground"
+                }`}
               >
                 {nav.route}
-                <ChevronRight size={16} className="text-muted-foreground" />
               </Link>
-            ))}
-          </div>
-        </>
-      )}
+            </li>
+          ))}
+        </ul>
+      </nav>
     </div>
   );
 }

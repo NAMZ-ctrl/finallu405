@@ -2,6 +2,7 @@
 import type { Product } from "@/app/generated/prisma/client";
 import Image from "next/image";
 import Link from "next/link";
+import { getDiscountedPrice } from "@/libs/helper";
 
 interface EachProductProps {
   product: Product;
@@ -9,6 +10,9 @@ interface EachProductProps {
 }
 
 export default function EachProduct({ product, isOutOfStock }: EachProductProps) {
+  const hasDiscount = product.discount > 0;
+  const discountedPrice = getDiscountedPrice(Number(product.price), product.discount);
+
   return (
     <Link
       href={`/products/${product.slug}`}
@@ -40,9 +44,21 @@ export default function EachProduct({ product, isOutOfStock }: EachProductProps)
         <p className="text-sm font-bold text-foreground line-clamp-2">
           {product.name.toUpperCase()}
         </p>
-        <p className="text-sm text-foreground mt-1">
-          ₦{Number(product.price).toLocaleString()}
-        </p>
+
+        {hasDiscount ? (
+          <div className="mt-1">
+            <p className="text-sm text-muted-foreground line-through">
+              ₦{Number(product.price).toLocaleString()}
+            </p>
+            <p className="text-sm font-semibold text-foreground">
+              ₦{discountedPrice.toLocaleString()}
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm text-foreground mt-1">
+            ₦{Number(product.price).toLocaleString()}
+          </p>
+        )}
       </div>
     </Link>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 interface ProductImageProps {
@@ -14,12 +14,56 @@ export default function ProductImage({
   productName,
 }: ProductImageProps) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const touchStartX = useRef<number | null>(null);
 
   if (!images || images.length === 0) return null;
 
   const prev = () =>
     setActiveIndex((i) => (i - 1 + images.length) % images.length);
   const next = () => setActiveIndex((i) => (i + 1) % images.length);
+
+  const goTo = (i: number) => {
+    setActiveIndex(i);
+    setIsPaused(true); // stop auto-advance once the user takes control
+  };
+
+  const handlePrev = () => {
+    prev();
+    setIsPaused(true);
+  };
+
+  const handleNext = () => {
+    next();
+    setIsPaused(true);
+  };
+
+  // auto-advance every 3.5s on mobile, only while not paused and more than 1 image
+  useEffect(() => {
+    if (images.length <= 1 || isPaused) return;
+    const interval = setInterval(() => {
+      setActiveIndex((i) => (i + 1) % images.length);
+    }, 3500);
+    return () => clearInterval(interval);
+  }, [images.length, isPaused]);
+
+  // swipe gesture handling
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current === null) return;
+    const deltaX = e.changedTouches[0].clientX - touchStartX.current;
+    const threshold = 40;
+
+    if (deltaX > threshold) {
+      handlePrev();
+    } else if (deltaX < -threshold) {
+      handleNext();
+    }
+    touchStartX.current = null;
+  };
 
   return (
     <div className="w-full">
@@ -59,39 +103,51 @@ export default function ProductImage({
             sizes="(max-width: 1280px) 50vw, 600px"
             priority
           />
-          {/* counter badge */}
           <span className="absolute bottom-3 right-3 text-xs text-muted-foreground bg-background/80 backdrop-blur-sm border border-border rounded-full px-2.5 py-1">
             {activeIndex + 1} / {images.length}
           </span>
         </div>
       </div>
 
-      {/* ── Mobile: full-width image + arrows + dots ── */}
+      {/* ── Mobile: sliding carousel with auto-advance + swipe ── */}
       <div className="md:hidden">
-        <div className="relative aspect-square rounded-2xl overflow-hidden bg-muted">
-          <Image
-            src={images[activeIndex]}
-            alt={productName}
-            fill
-            className="object-cover"
-            sizes="100vw"
-            priority
-          />
+        <div
+          className="relative aspect-square rounded-2xl overflow-hidden bg-muted"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
+          {/* sliding track */}
+          <div
+            className="flex h-full transition-transform duration-500 ease-out"
+            style={{ transform: `translateX(-${activeIndex * 100}%)` }}
+          >
+            {images.map((image, index) => (
+              <div key={index} className="relative w-full h-full shrink-0">
+                <Image
+                  src={image}
+                  alt={`${productName} ${index + 1}`}
+                  fill
+                  className="object-cover"
+                  sizes="100vw"
+                  priority={index === 0}
+                />
+              </div>
+            ))}
+          </div>
 
-          {/* only show arrows if more than 1 image */}
           {images.length > 1 && (
             <>
               <button
-                onClick={prev}
+                onClick={handlePrev}
                 aria-label="Previous image"
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-background/80 border border-border flex items-center justify-center hover:bg-background transition-colors"
+                className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-background/80 border border-border flex items-center justify-center hover:bg-background transition-colors z-10"
               >
                 <ChevronLeft className="size-4" />
               </button>
               <button
-                onClick={next}
+                onClick={handleNext}
                 aria-label="Next image"
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-background/80 border border-border flex items-center justify-center hover:bg-background transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-background/80 border border-border flex items-center justify-center hover:bg-background transition-colors z-10"
               >
                 <ChevronRight className="size-4" />
               </button>
@@ -105,7 +161,7 @@ export default function ProductImage({
             {images.map((_, index) => (
               <button
                 key={index}
-                onClick={() => setActiveIndex(index)}
+                onClick={() => goTo(index)}
                 aria-label={`Go to image ${index + 1}`}
                 className={`rounded-full transition-all duration-200
                   ${
