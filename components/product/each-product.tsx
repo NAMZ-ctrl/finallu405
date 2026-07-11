@@ -1,7 +1,8 @@
 "use client";
 import type { Product } from "@/app/generated/prisma/client";
 import Image from "next/image";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { getDiscountedPrice } from "@/libs/helper";
 
 interface EachProductProps {
@@ -9,14 +10,32 @@ interface EachProductProps {
   isOutOfStock?: boolean;
 }
 
-export default function EachProduct({ product, isOutOfStock }: EachProductProps) {
+export default function EachProduct({
+  product,
+  isOutOfStock,
+}: EachProductProps) {
+  const [isNavigating, setIsNavigating] = useState(false);
+  const router = useRouter();
   const hasDiscount = product.discount > 0;
-  const discountedPrice = getDiscountedPrice(Number(product.price), product.discount);
+  const discountedPrice = getDiscountedPrice(
+    Number(product.price),
+    product.discount,
+  );
+
+  const handleClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsNavigating(true);
+    setTimeout(() => {
+      router.push(`/products/${product.slug}`);
+    }, 200); // matches the transition duration below
+  };
 
   return (
-    <Link
+    <a
       href={`/products/${product.slug}`}
-      className="group block w-40 sm:w-50"
+      onClick={handleClick}
+      className={`group block w-40 sm:w-50 transition-all duration-200 ease-out
+        ${isNavigating ? "scale-95 opacity-70" : "scale-100 opacity-100"}`}
     >
       {/* image */}
       <div className="relative bg-muted w-full aspect-square overflow-hidden rounded-xl">
@@ -60,6 +79,6 @@ export default function EachProduct({ product, isOutOfStock }: EachProductProps)
           </p>
         )}
       </div>
-    </Link>
+    </a>
   );
 }
