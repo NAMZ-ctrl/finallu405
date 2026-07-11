@@ -2,8 +2,6 @@ import NextAuth from "next-auth";
 import { prisma } from "@/db/db";
 import Credentials from "next-auth/providers/credentials";
 import { compareSync } from "bcrypt-ts-edge";
-import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   pages: {
@@ -14,8 +12,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     strategy: "jwt",
     maxAge: 30 * 24 * 60 * 60,
   },
-  // ← removed PrismaAdapter — JWT strategy doesn't need it
-  // the adapter is only needed for database sessions
   providers: [
     Credentials({
       credentials: {
@@ -58,7 +54,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return session;
     },
 
-    async jwt({ token, user, trigger, session }: any) {
+    async jwt({ token, user, trigger }: any) {
       if (user) {
         token.id = user.id;
         token.role = user.role;
@@ -72,8 +68,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
 
         if (trigger === "signIn" || trigger === "signUp") {
+          // fixed typo: was "sessionCaryId", now correctly reads "sessionCartId"
+          const { cookies } = await import("next/headers");
           const cookiesObject = await cookies();
-          const sessionCartId = cookiesObject.get("sessionCaryId")?.value;
+          const sessionCartId = cookiesObject.get("sessionCartId")?.value;
 
           if (sessionCartId) {
             const sessionCart = await prisma.cart.findFirst({
@@ -81,12 +79,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             });
 
             if (sessionCart) {
-              // delete the user cart
+              // delete the user's existing cart, if any
               await prisma.cart.deleteMany({
                 where: { userId: user.id },
               });
 
-              // assign new cart
+              // assign the guest cart to the now-signed-in user
               await prisma.cart.update({
                 where: { id: sessionCart.id },
                 data: { userId: user.id },
@@ -98,29 +96,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return token;
     },
 
+    // cookie-creation logic removed from here — it now lives in addToCart,
+    // the one place that's actually allowed to set cookies safely.
     authorized({ request }: any) {
-      // array of regex patterns of path we want to protect
       const protectedPaths = [
         /\/checkout/,
         /\/admin/,
         /\/user\/(.*)/,
-        /\/order\/(.*)/
-      ]
+        /\/order\/(.*)/,
+      ];
 
-      // get pathname for the url object
-      const {pathname} = request.nextUrl
+      const { pathname } = request.nextUrl;
 
-      // check if user is not authenticated and accessing a protected path
       if (!auth && protectedPaths.some((p) => p.test(pathname))) return false;
-      if (!request.cookies.get("sessionCartId")) {
-        const sessionCartId = crypto.randomUUID();
-        const newRequestHeaders = new Headers(request.headers);
-        const response = NextResponse.next({
-          request: { headers: newRequestHeaders },
-        });
-        response.cookies.set("sessionCartId", sessionCartId);
-        return response;
-      }
       return true;
     },
   },
