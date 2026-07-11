@@ -25,7 +25,9 @@ interface AdminProductPageProps {
   }>;
 }
 
-export default async function AdminProductPage({ searchParams }: AdminProductPageProps) {
+export default async function AdminProductPage({
+  searchParams,
+}: AdminProductPageProps) {
   const searchParamsData = await searchParams;
   const page = Number(searchParamsData.page) || 1;
   const searchText = searchParamsData.query || "";
@@ -37,7 +39,6 @@ export default async function AdminProductPage({ searchParams }: AdminProductPag
     category,
   });
 
-  // fetch stock per product in parallel, since sizes live in a separate table
   const productsWithStock = await Promise.all(
     products.map(async (product) => {
       const sizes = await getSizesBySlug(product.slug);
@@ -47,10 +48,14 @@ export default async function AdminProductPage({ searchParams }: AdminProductPag
   );
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    // min-w-0 is critical here — without it, a flex/grid ancestor lets this
+    // column grow to fit the table's natural width instead of clipping it,
+    // which is what was dragging the button along with the table
+    <div className="p-4 sm:p-6 space-y-6 w-full min-w-0">
+      {/* header — completely outside the scroll container, fixed to the page width */}
+      <div className="w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <h1 className="text-2xl font-bold">Products</h1>
-        <Button asChild>
+        <Button asChild className="sm:w-auto shrink-0">
           <Link href="/admin/products/create">
             <Plus className="size-4 mr-1.5" />
             Create Product
@@ -58,8 +63,9 @@ export default async function AdminProductPage({ searchParams }: AdminProductPag
         </Button>
       </div>
 
-      <div className="rounded-lg border border-border">
-        <Table>
+      {/* the ONLY element allowed to overflow horizontally */}
+      <div className="w-full min-w-0 rounded-lg border border-border overflow-x-auto">
+        <Table className="min-w-max">
           <TableHeader>
             <TableRow>
               <TableHead>ID</TableHead>
@@ -80,11 +86,21 @@ export default async function AdminProductPage({ searchParams }: AdminProductPag
                   <TableCell className="font-mono text-muted-foreground text-xs">
                     {formatId(product.id)}
                   </TableCell>
-                  <TableCell className="font-medium">{product.name}</TableCell>
-                  <TableCell>{formatCurrency(product.price)}</TableCell>
-                  <TableCell>{product.category}</TableCell>
+                  <TableCell className="font-medium whitespace-nowrap">
+                    {product.name}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {formatCurrency(product.price)}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {product.category}
+                  </TableCell>
                   <TableCell>
-                    <span className={isOutOfStock ? "text-destructive font-medium" : ""}>
+                    <span
+                      className={
+                        isOutOfStock ? "text-destructive font-medium" : ""
+                      }
+                    >
                       {product.stock}
                     </span>
                   </TableCell>
@@ -104,7 +120,10 @@ export default async function AdminProductPage({ searchParams }: AdminProductPag
                       <Button variant="outline" size="sm" asChild>
                         <Link href={`/admin/products/${product.id}`}>Edit</Link>
                       </Button>
-                      <DeleteProductButton productId={product.id} productName={product.name} />
+                      <DeleteProductButton
+                        productId={product.id}
+                        productName={product.name}
+                      />
                     </div>
                   </TableCell>
                 </TableRow>
@@ -113,7 +132,10 @@ export default async function AdminProductPage({ searchParams }: AdminProductPag
 
             {productsWithStock.length === 0 && (
               <TableRow>
-                <TableCell colSpan={7} className="text-center py-10 text-muted-foreground">
+                <TableCell
+                  colSpan={7}
+                  className="text-center py-10 text-muted-foreground"
+                >
                   No products found.
                 </TableCell>
               </TableRow>

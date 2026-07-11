@@ -23,25 +23,44 @@ export default function AdminSidebar() {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
 
+  if (collapsed) {
+    // fully collapsed — just a thin strip with the reopen button, nothing else
+    return (
+      <aside className="w-10 shrink-0 bg-muted/40 border-r border-border flex flex-col items-center py-4">
+        <button
+          type="button"
+          onClick={() => setCollapsed(false)}
+          title="Expand sidebar"
+          className="w-7 h-7 rounded-md flex items-center justify-center text-muted-foreground hover:bg-background hover:text-foreground transition-colors"
+        >
+          <ChevronRight className="size-4" />
+        </button>
+      </aside>
+    );
+  }
+
   return (
-    <aside
-      className={`shrink-0 bg-muted/40 border-r border-border flex flex-col py-4 transition-[width] duration-200
-        ${collapsed ? "w-16" : "w-56"}`}
-    >
-      {/* logo */}
-      <div
-        className={`flex items-center gap-2.5 pb-4 mb-3 border-b border-border
-          ${collapsed ? "px-2 justify-center" : "px-4"}`}
-      >
-        <div className="w-7 h-7 shrink-0 rounded-md bg-foreground text-background flex items-center justify-center text-xs font-bold">
-          C
-        </div>
-        {!collapsed && (
+    <aside className="w-56 shrink-0 bg-muted/40 border-r border-border flex flex-col py-4 transition-[width] duration-200">
+      {/* logo row — collapse toggle sits here at the top, left side */}
+      <div className="flex items-center justify-between gap-2 px-4 pb-4 mb-3 border-b border-border">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-7 h-7 shrink-0 rounded-md bg-foreground text-background flex items-center justify-center text-xs font-bold">
+            C
+          </div>
           <div className="overflow-hidden whitespace-nowrap">
             <p className="text-sm font-semibold leading-none">Clapped</p>
             <p className="text-[10px] text-muted-foreground mt-0.5">Admin panel</p>
           </div>
-        )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setCollapsed(true)}
+          title="Collapse sidebar"
+          className="w-6 h-6 shrink-0 rounded-md flex items-center justify-center text-muted-foreground hover:bg-background hover:text-foreground transition-colors"
+        >
+          <ChevronLeft className="size-4" />
+        </button>
       </div>
 
       {/* nav links */}
@@ -52,41 +71,18 @@ export default function AdminSidebar() {
             <Link
               key={href}
               href={href}
-              title={collapsed ? label : undefined}
               className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-colors
-                ${collapsed ? "justify-center px-2" : ""}
                 ${isActive
                   ? "bg-background text-foreground"
                   : "text-muted-foreground hover:bg-background/60 hover:text-foreground"
                 }`}
             >
               <Icon className="size-4 shrink-0" />
-              {!collapsed && <span className="overflow-hidden whitespace-nowrap">{label}</span>}
+              {label}
             </Link>
           );
         })}
       </nav>
-
-      {/* collapse toggle */}
-      <div className={`px-2 pt-3 border-t border-border ${collapsed ? "flex justify-center" : ""}`}>
-        <button
-          type="button"
-          onClick={() => setCollapsed((prev) => !prev)}
-          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium text-muted-foreground
-            hover:bg-background/60 hover:text-foreground transition-colors
-            ${collapsed ? "justify-center px-2" : "w-full"}`}
-        >
-          {collapsed ? (
-            <ChevronRight className="size-4 shrink-0" />
-          ) : (
-            <>
-              <ChevronLeft className="size-4 shrink-0" />
-              <span>Collapse</span>
-            </>
-          )}
-        </button>
-      </div>
     </aside>
   );
 }
