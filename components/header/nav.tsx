@@ -7,7 +7,7 @@ import Link from "next/link";
 export default function Nav(props: { nav: NavLink; color?: string }) {
   const pathname = usePathname();
   const isActive = pathname === props.nav.path;
-
+ // get the navigation
   return (
     <Link
       href={props.nav.path}
