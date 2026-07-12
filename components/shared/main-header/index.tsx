@@ -21,7 +21,7 @@ export default async function Header() {
   const isAdmin = session?.user?.role === "admin";
 
   const cart = await getMyCart();
-  const initialCartCount = cart?.items.reduce((acc, item) => acc + Number(item.qty), 0) ?? 0;
+  const initialCartCount = cart ? (cart?.items.reduce((acc, item) => acc + Number(item.qty), 0) ?? 0) : 0;
 
   return (
     <header className="sticky top-0 z-40 min-h-16 grid grid-cols-[auto_1fr_auto] sm:grid-cols-[1fr_auto_1fr] items-center gap-4 py-3 px-4 sm:px-6 border-b border-border bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/60">

@@ -11,9 +11,6 @@ export default function ProductFooter() {
               <span className="uppercase">terms and policies</span>
             </div>
           </div>
-          <form action="">
-            <input type="email" placeholder="Email address" />
-          </form>
         </div>
       </footer>
     </>
