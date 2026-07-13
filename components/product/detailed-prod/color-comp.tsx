@@ -1,38 +1,48 @@
 "use client";
 
-import { Color } from "@/prisma/app/generated/prisma/client";
-import { useState } from "react";
+import { Variant } from "@/prisma/app/generated/prisma/client";
 
 interface ColorTypes {
-  colors: Color[],
-  selectedColor: string,
-  setSelectedColor: React.Dispatch<React.SetStateAction<string>>
+  colors: Variant[];
+  selectedColor: string;
+  setSelectedColor: React.Dispatch<React.SetStateAction<string>>;
 }
-export default function ColorContainer({ colors, selectedColor, setSelectedColor }: ColorTypes) {
 
+export default function ColorContainer({
+  colors,
+  selectedColor,
+  setSelectedColor,
+}: ColorTypes) {
   return (
-    <>
-      <fieldset>
-        <legend className="font-bold">Colors</legend>
-        <div className="flex gap-3 mt-3">
-          {colors.map((color, index) => {
-            return (
-              <div key={index}>
-                <input
-                  type="radio"
-                  id={color.color}
-                  name="color"
-                  value={color.color}
-                  checked={selectedColor === color.color}
-                  className="hidden"
-                  onChange={(e) => setSelectedColor(e.target.value)}
-                />
-                <label htmlFor={color.color} className={`size-10 block rounded-full transition-transform duration-300 ease-in hover:cursor-pointer ${(selectedColor === color.color) ? 'scale-[1.2]' : 'scale-[1]'}`} style={{backgroundColor: color.hexCode}}></label>
-              </div>
-            );
-          })}
-        </div>
-      </fieldset>
-    </>
+    <fieldset>
+      <legend className="font-bold">Colors</legend>
+      <div className="flex gap-3 mt-3">
+        {colors.map((variant, index) => {
+          const colorName = variant.color ?? "";
+          const hexCode = variant.hexCode ?? "#000000";
+
+          return (
+            <div key={index}>
+              <input
+                type="radio"
+                id={colorName}
+                name="color"
+                value={colorName}
+                checked={selectedColor === colorName}
+                className="hidden"
+                onChange={(e) => setSelectedColor(e.target.value)}
+              />
+              <label
+                htmlFor={colorName}
+                title={colorName}
+                className={`size-10 block rounded-full transition-transform duration-300 ease-in hover:cursor-pointer
+                  ${selectedColor === colorName ? "scale-[1.2] ring-2 ring-offset-2 ring-foreground" : "scale-[1]"}`}
+                style={{ backgroundColor: hexCode }}
+              />
+            </div>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
