@@ -12,7 +12,6 @@ export default async function AllProductsPage() {
           {allProducts.length} {allProducts.length === 1 ? "product" : "products"}
         </span>
       </div>
-
       <div className="flex flex-wrap gap-4">
         {allProducts.map((product) => (
           <EachProduct key={product.id} product={product} />
