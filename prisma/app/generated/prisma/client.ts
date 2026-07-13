@@ -47,6 +47,11 @@ export { Prisma }
  */
 export type Product = Prisma.ProductModel
 /**
+ * Model Variant
+ * 
+ */
+export type Variant = Prisma.VariantModel
+/**
  * Model User
  * 
  */
@@ -66,16 +71,6 @@ export type Session = Prisma.SessionModel
  * 
  */
 export type VerificationToken = Prisma.VerificationTokenModel
-/**
- * Model Color
- * 
- */
-export type Color = Prisma.ColorModel
-/**
- * Model Size
- * 
- */
-export type Size = Prisma.SizeModel
 /**
  * Model Cart
  * 

@@ -1,7 +1,5 @@
-// app/admin/products/page.tsx
 import Link from "next/link";
-import { getAllProducts } from "@/actions/products.actions";
-import { getSizesBySlug } from "@/actions/products.actions";
+import { getAllProducts, getVariantsBySlug } from "@/actions/products.actions";
 import { formatCurrency, formatId } from "@/libs/helper";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -41,18 +39,14 @@ export default async function AdminProductPage({
 
   const productsWithStock = await Promise.all(
     products.map(async (product) => {
-      const sizes = await getSizesBySlug(product.slug);
-      const stock = sizes.reduce((acc, s) => acc + s.quantity, 0);
+      const variants = await getVariantsBySlug(product.slug);
+      const stock = variants.reduce((acc, v) => acc + v.quantity, 0);
       return { ...product, stock };
     }),
   );
 
   return (
-    // min-w-0 is critical here — without it, a flex/grid ancestor lets this
-    // column grow to fit the table's natural width instead of clipping it,
-    // which is what was dragging the button along with the table
     <div className="p-4 sm:p-6 space-y-6 w-full min-w-0">
-      {/* header — completely outside the scroll container, fixed to the page width */}
       <div className="w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <h1 className="text-2xl font-bold">Products</h1>
         <Button asChild className="sm:w-auto shrink-0">
@@ -63,7 +57,6 @@ export default async function AdminProductPage({
         </Button>
       </div>
 
-      {/* the ONLY element allowed to overflow horizontally */}
       <div className="w-full min-w-0 rounded-lg border border-border overflow-x-auto">
         <Table className="min-w-max">
           <TableHeader>
@@ -96,11 +89,7 @@ export default async function AdminProductPage({
                     {product.category}
                   </TableCell>
                   <TableCell>
-                    <span
-                      className={
-                        isOutOfStock ? "text-destructive font-medium" : ""
-                      }
-                    >
+                    <span className={isOutOfStock ? "text-destructive font-medium" : ""}>
                       {product.stock}
                     </span>
                   </TableCell>
@@ -132,10 +121,7 @@ export default async function AdminProductPage({
 
             {productsWithStock.length === 0 && (
               <TableRow>
-                <TableCell
-                  colSpan={7}
-                  className="text-center py-10 text-muted-foreground"
-                >
+                <TableCell colSpan={7} className="text-center py-10 text-muted-foreground">
                   No products found.
                 </TableCell>
               </TableRow>

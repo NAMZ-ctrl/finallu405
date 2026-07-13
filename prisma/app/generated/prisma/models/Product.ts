@@ -47,6 +47,7 @@ export type ProductMinAggregateOutputType = {
   updatedAt: Date | null
   category: string | null
   guide: string | null
+  productType: $Enums.ProductType | null
 }
 
 export type ProductMaxAggregateOutputType = {
@@ -60,6 +61,7 @@ export type ProductMaxAggregateOutputType = {
   updatedAt: Date | null
   category: string | null
   guide: string | null
+  productType: $Enums.ProductType | null
 }
 
 export type ProductCountAggregateOutputType = {
@@ -74,6 +76,7 @@ export type ProductCountAggregateOutputType = {
   images: number
   category: number
   guide: number
+  productType: number
   _all: number
 }
 
@@ -99,6 +102,7 @@ export type ProductMinAggregateInputType = {
   updatedAt?: true
   category?: true
   guide?: true
+  productType?: true
 }
 
 export type ProductMaxAggregateInputType = {
@@ -112,6 +116,7 @@ export type ProductMaxAggregateInputType = {
   updatedAt?: true
   category?: true
   guide?: true
+  productType?: true
 }
 
 export type ProductCountAggregateInputType = {
@@ -126,6 +131,7 @@ export type ProductCountAggregateInputType = {
   images?: true
   category?: true
   guide?: true
+  productType?: true
   _all?: true
 }
 
@@ -227,6 +233,7 @@ export type ProductGroupByOutputType = {
   images: string[]
   category: string
   guide: string
+  productType: $Enums.ProductType
   _count: ProductCountAggregateOutputType | null
   _avg: ProductAvgAggregateOutputType | null
   _sum: ProductSumAggregateOutputType | null
@@ -264,8 +271,8 @@ export type ProductWhereInput = {
   images?: Prisma.StringNullableListFilter<"Product">
   category?: Prisma.StringFilter<"Product"> | string
   guide?: Prisma.StringFilter<"Product"> | string
-  sizes?: Prisma.SizeListRelationFilter
-  colors?: Prisma.ColorListRelationFilter
+  productType?: Prisma.EnumProductTypeFilter<"Product"> | $Enums.ProductType
+  variants?: Prisma.VariantListRelationFilter
 }
 
 export type ProductOrderByWithRelationInput = {
@@ -280,8 +287,8 @@ export type ProductOrderByWithRelationInput = {
   images?: Prisma.SortOrder
   category?: Prisma.SortOrder
   guide?: Prisma.SortOrder
-  sizes?: Prisma.SizeOrderByRelationAggregateInput
-  colors?: Prisma.ColorOrderByRelationAggregateInput
+  productType?: Prisma.SortOrder
+  variants?: Prisma.VariantOrderByRelationAggregateInput
 }
 
 export type ProductWhereUniqueInput = Prisma.AtLeast<{
@@ -299,8 +306,8 @@ export type ProductWhereUniqueInput = Prisma.AtLeast<{
   images?: Prisma.StringNullableListFilter<"Product">
   category?: Prisma.StringFilter<"Product"> | string
   guide?: Prisma.StringFilter<"Product"> | string
-  sizes?: Prisma.SizeListRelationFilter
-  colors?: Prisma.ColorListRelationFilter
+  productType?: Prisma.EnumProductTypeFilter<"Product"> | $Enums.ProductType
+  variants?: Prisma.VariantListRelationFilter
 }, "id" | "slug">
 
 export type ProductOrderByWithAggregationInput = {
@@ -315,6 +322,7 @@ export type ProductOrderByWithAggregationInput = {
   images?: Prisma.SortOrder
   category?: Prisma.SortOrder
   guide?: Prisma.SortOrder
+  productType?: Prisma.SortOrder
   _count?: Prisma.ProductCountOrderByAggregateInput
   _avg?: Prisma.ProductAvgOrderByAggregateInput
   _max?: Prisma.ProductMaxOrderByAggregateInput
@@ -337,6 +345,7 @@ export type ProductScalarWhereWithAggregatesInput = {
   images?: Prisma.StringNullableListFilter<"Product">
   category?: Prisma.StringWithAggregatesFilter<"Product"> | string
   guide?: Prisma.StringWithAggregatesFilter<"Product"> | string
+  productType?: Prisma.EnumProductTypeWithAggregatesFilter<"Product"> | $Enums.ProductType
 }
 
 export type ProductCreateInput = {
@@ -351,8 +360,8 @@ export type ProductCreateInput = {
   images?: Prisma.ProductCreateimagesInput | string[]
   category: string
   guide: string
-  sizes?: Prisma.SizeCreateNestedManyWithoutProductInput
-  colors?: Prisma.ColorCreateNestedManyWithoutProductInput
+  productType?: $Enums.ProductType
+  variants?: Prisma.VariantCreateNestedManyWithoutProductInput
 }
 
 export type ProductUncheckedCreateInput = {
@@ -367,8 +376,8 @@ export type ProductUncheckedCreateInput = {
   images?: Prisma.ProductCreateimagesInput | string[]
   category: string
   guide: string
-  sizes?: Prisma.SizeUncheckedCreateNestedManyWithoutProductInput
-  colors?: Prisma.ColorUncheckedCreateNestedManyWithoutProductInput
+  productType?: $Enums.ProductType
+  variants?: Prisma.VariantUncheckedCreateNestedManyWithoutProductInput
 }
 
 export type ProductUpdateInput = {
@@ -383,8 +392,8 @@ export type ProductUpdateInput = {
   images?: Prisma.ProductUpdateimagesInput | string[]
   category?: Prisma.StringFieldUpdateOperationsInput | string
   guide?: Prisma.StringFieldUpdateOperationsInput | string
-  sizes?: Prisma.SizeUpdateManyWithoutProductNestedInput
-  colors?: Prisma.ColorUpdateManyWithoutProductNestedInput
+  productType?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
+  variants?: Prisma.VariantUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateInput = {
@@ -399,8 +408,8 @@ export type ProductUncheckedUpdateInput = {
   images?: Prisma.ProductUpdateimagesInput | string[]
   category?: Prisma.StringFieldUpdateOperationsInput | string
   guide?: Prisma.StringFieldUpdateOperationsInput | string
-  sizes?: Prisma.SizeUncheckedUpdateManyWithoutProductNestedInput
-  colors?: Prisma.ColorUncheckedUpdateManyWithoutProductNestedInput
+  productType?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
+  variants?: Prisma.VariantUncheckedUpdateManyWithoutProductNestedInput
 }
 
 export type ProductCreateManyInput = {
@@ -415,6 +424,7 @@ export type ProductCreateManyInput = {
   images?: Prisma.ProductCreateimagesInput | string[]
   category: string
   guide: string
+  productType?: $Enums.ProductType
 }
 
 export type ProductUpdateManyMutationInput = {
@@ -429,6 +439,7 @@ export type ProductUpdateManyMutationInput = {
   images?: Prisma.ProductUpdateimagesInput | string[]
   category?: Prisma.StringFieldUpdateOperationsInput | string
   guide?: Prisma.StringFieldUpdateOperationsInput | string
+  productType?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
 }
 
 export type ProductUncheckedUpdateManyInput = {
@@ -443,6 +454,7 @@ export type ProductUncheckedUpdateManyInput = {
   images?: Prisma.ProductUpdateimagesInput | string[]
   category?: Prisma.StringFieldUpdateOperationsInput | string
   guide?: Prisma.StringFieldUpdateOperationsInput | string
+  productType?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
 }
 
 export type StringNullableListFilter<$PrismaModel = never> = {
@@ -465,6 +477,7 @@ export type ProductCountOrderByAggregateInput = {
   images?: Prisma.SortOrder
   category?: Prisma.SortOrder
   guide?: Prisma.SortOrder
+  productType?: Prisma.SortOrder
 }
 
 export type ProductAvgOrderByAggregateInput = {
@@ -483,6 +496,7 @@ export type ProductMaxOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
   category?: Prisma.SortOrder
   guide?: Prisma.SortOrder
+  productType?: Prisma.SortOrder
 }
 
 export type ProductMinOrderByAggregateInput = {
@@ -496,6 +510,7 @@ export type ProductMinOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
   category?: Prisma.SortOrder
   guide?: Prisma.SortOrder
+  productType?: Prisma.SortOrder
 }
 
 export type ProductSumOrderByAggregateInput = {
@@ -533,35 +548,25 @@ export type ProductUpdateimagesInput = {
   push?: string | string[]
 }
 
-export type ProductCreateNestedOneWithoutColorsInput = {
-  create?: Prisma.XOR<Prisma.ProductCreateWithoutColorsInput, Prisma.ProductUncheckedCreateWithoutColorsInput>
-  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutColorsInput
+export type EnumProductTypeFieldUpdateOperationsInput = {
+  set?: $Enums.ProductType
+}
+
+export type ProductCreateNestedOneWithoutVariantsInput = {
+  create?: Prisma.XOR<Prisma.ProductCreateWithoutVariantsInput, Prisma.ProductUncheckedCreateWithoutVariantsInput>
+  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutVariantsInput
   connect?: Prisma.ProductWhereUniqueInput
 }
 
-export type ProductUpdateOneRequiredWithoutColorsNestedInput = {
-  create?: Prisma.XOR<Prisma.ProductCreateWithoutColorsInput, Prisma.ProductUncheckedCreateWithoutColorsInput>
-  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutColorsInput
-  upsert?: Prisma.ProductUpsertWithoutColorsInput
+export type ProductUpdateOneRequiredWithoutVariantsNestedInput = {
+  create?: Prisma.XOR<Prisma.ProductCreateWithoutVariantsInput, Prisma.ProductUncheckedCreateWithoutVariantsInput>
+  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutVariantsInput
+  upsert?: Prisma.ProductUpsertWithoutVariantsInput
   connect?: Prisma.ProductWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.ProductUpdateToOneWithWhereWithoutColorsInput, Prisma.ProductUpdateWithoutColorsInput>, Prisma.ProductUncheckedUpdateWithoutColorsInput>
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProductUpdateToOneWithWhereWithoutVariantsInput, Prisma.ProductUpdateWithoutVariantsInput>, Prisma.ProductUncheckedUpdateWithoutVariantsInput>
 }
 
-export type ProductCreateNestedOneWithoutSizesInput = {
-  create?: Prisma.XOR<Prisma.ProductCreateWithoutSizesInput, Prisma.ProductUncheckedCreateWithoutSizesInput>
-  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutSizesInput
-  connect?: Prisma.ProductWhereUniqueInput
-}
-
-export type ProductUpdateOneRequiredWithoutSizesNestedInput = {
-  create?: Prisma.XOR<Prisma.ProductCreateWithoutSizesInput, Prisma.ProductUncheckedCreateWithoutSizesInput>
-  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutSizesInput
-  upsert?: Prisma.ProductUpsertWithoutSizesInput
-  connect?: Prisma.ProductWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.ProductUpdateToOneWithWhereWithoutSizesInput, Prisma.ProductUpdateWithoutSizesInput>, Prisma.ProductUncheckedUpdateWithoutSizesInput>
-}
-
-export type ProductCreateWithoutColorsInput = {
+export type ProductCreateWithoutVariantsInput = {
   id?: string
   slug: string
   name: string
@@ -573,10 +578,10 @@ export type ProductCreateWithoutColorsInput = {
   images?: Prisma.ProductCreateimagesInput | string[]
   category: string
   guide: string
-  sizes?: Prisma.SizeCreateNestedManyWithoutProductInput
+  productType?: $Enums.ProductType
 }
 
-export type ProductUncheckedCreateWithoutColorsInput = {
+export type ProductUncheckedCreateWithoutVariantsInput = {
   id?: string
   slug: string
   name: string
@@ -588,26 +593,26 @@ export type ProductUncheckedCreateWithoutColorsInput = {
   images?: Prisma.ProductCreateimagesInput | string[]
   category: string
   guide: string
-  sizes?: Prisma.SizeUncheckedCreateNestedManyWithoutProductInput
+  productType?: $Enums.ProductType
 }
 
-export type ProductCreateOrConnectWithoutColorsInput = {
+export type ProductCreateOrConnectWithoutVariantsInput = {
   where: Prisma.ProductWhereUniqueInput
-  create: Prisma.XOR<Prisma.ProductCreateWithoutColorsInput, Prisma.ProductUncheckedCreateWithoutColorsInput>
+  create: Prisma.XOR<Prisma.ProductCreateWithoutVariantsInput, Prisma.ProductUncheckedCreateWithoutVariantsInput>
 }
 
-export type ProductUpsertWithoutColorsInput = {
-  update: Prisma.XOR<Prisma.ProductUpdateWithoutColorsInput, Prisma.ProductUncheckedUpdateWithoutColorsInput>
-  create: Prisma.XOR<Prisma.ProductCreateWithoutColorsInput, Prisma.ProductUncheckedCreateWithoutColorsInput>
+export type ProductUpsertWithoutVariantsInput = {
+  update: Prisma.XOR<Prisma.ProductUpdateWithoutVariantsInput, Prisma.ProductUncheckedUpdateWithoutVariantsInput>
+  create: Prisma.XOR<Prisma.ProductCreateWithoutVariantsInput, Prisma.ProductUncheckedCreateWithoutVariantsInput>
   where?: Prisma.ProductWhereInput
 }
 
-export type ProductUpdateToOneWithWhereWithoutColorsInput = {
+export type ProductUpdateToOneWithWhereWithoutVariantsInput = {
   where?: Prisma.ProductWhereInput
-  data: Prisma.XOR<Prisma.ProductUpdateWithoutColorsInput, Prisma.ProductUncheckedUpdateWithoutColorsInput>
+  data: Prisma.XOR<Prisma.ProductUpdateWithoutVariantsInput, Prisma.ProductUncheckedUpdateWithoutVariantsInput>
 }
 
-export type ProductUpdateWithoutColorsInput = {
+export type ProductUpdateWithoutVariantsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
@@ -619,10 +624,10 @@ export type ProductUpdateWithoutColorsInput = {
   images?: Prisma.ProductUpdateimagesInput | string[]
   category?: Prisma.StringFieldUpdateOperationsInput | string
   guide?: Prisma.StringFieldUpdateOperationsInput | string
-  sizes?: Prisma.SizeUpdateManyWithoutProductNestedInput
+  productType?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
 }
 
-export type ProductUncheckedUpdateWithoutColorsInput = {
+export type ProductUncheckedUpdateWithoutVariantsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
@@ -634,83 +639,7 @@ export type ProductUncheckedUpdateWithoutColorsInput = {
   images?: Prisma.ProductUpdateimagesInput | string[]
   category?: Prisma.StringFieldUpdateOperationsInput | string
   guide?: Prisma.StringFieldUpdateOperationsInput | string
-  sizes?: Prisma.SizeUncheckedUpdateManyWithoutProductNestedInput
-}
-
-export type ProductCreateWithoutSizesInput = {
-  id?: string
-  slug: string
-  name: string
-  discount: number
-  description: string
-  price: number
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  images?: Prisma.ProductCreateimagesInput | string[]
-  category: string
-  guide: string
-  colors?: Prisma.ColorCreateNestedManyWithoutProductInput
-}
-
-export type ProductUncheckedCreateWithoutSizesInput = {
-  id?: string
-  slug: string
-  name: string
-  discount: number
-  description: string
-  price: number
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  images?: Prisma.ProductCreateimagesInput | string[]
-  category: string
-  guide: string
-  colors?: Prisma.ColorUncheckedCreateNestedManyWithoutProductInput
-}
-
-export type ProductCreateOrConnectWithoutSizesInput = {
-  where: Prisma.ProductWhereUniqueInput
-  create: Prisma.XOR<Prisma.ProductCreateWithoutSizesInput, Prisma.ProductUncheckedCreateWithoutSizesInput>
-}
-
-export type ProductUpsertWithoutSizesInput = {
-  update: Prisma.XOR<Prisma.ProductUpdateWithoutSizesInput, Prisma.ProductUncheckedUpdateWithoutSizesInput>
-  create: Prisma.XOR<Prisma.ProductCreateWithoutSizesInput, Prisma.ProductUncheckedCreateWithoutSizesInput>
-  where?: Prisma.ProductWhereInput
-}
-
-export type ProductUpdateToOneWithWhereWithoutSizesInput = {
-  where?: Prisma.ProductWhereInput
-  data: Prisma.XOR<Prisma.ProductUpdateWithoutSizesInput, Prisma.ProductUncheckedUpdateWithoutSizesInput>
-}
-
-export type ProductUpdateWithoutSizesInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  slug?: Prisma.StringFieldUpdateOperationsInput | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  discount?: Prisma.FloatFieldUpdateOperationsInput | number
-  description?: Prisma.StringFieldUpdateOperationsInput | string
-  price?: Prisma.FloatFieldUpdateOperationsInput | number
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  images?: Prisma.ProductUpdateimagesInput | string[]
-  category?: Prisma.StringFieldUpdateOperationsInput | string
-  guide?: Prisma.StringFieldUpdateOperationsInput | string
-  colors?: Prisma.ColorUpdateManyWithoutProductNestedInput
-}
-
-export type ProductUncheckedUpdateWithoutSizesInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  slug?: Prisma.StringFieldUpdateOperationsInput | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  discount?: Prisma.FloatFieldUpdateOperationsInput | number
-  description?: Prisma.StringFieldUpdateOperationsInput | string
-  price?: Prisma.FloatFieldUpdateOperationsInput | number
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  images?: Prisma.ProductUpdateimagesInput | string[]
-  category?: Prisma.StringFieldUpdateOperationsInput | string
-  guide?: Prisma.StringFieldUpdateOperationsInput | string
-  colors?: Prisma.ColorUncheckedUpdateManyWithoutProductNestedInput
+  productType?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
 }
 
 
@@ -719,13 +648,11 @@ export type ProductUncheckedUpdateWithoutSizesInput = {
  */
 
 export type ProductCountOutputType = {
-  sizes: number
-  colors: number
+  variants: number
 }
 
 export type ProductCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  sizes?: boolean | ProductCountOutputTypeCountSizesArgs
-  colors?: boolean | ProductCountOutputTypeCountColorsArgs
+  variants?: boolean | ProductCountOutputTypeCountVariantsArgs
 }
 
 /**
@@ -741,15 +668,8 @@ export type ProductCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Exte
 /**
  * ProductCountOutputType without action
  */
-export type ProductCountOutputTypeCountSizesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  where?: Prisma.SizeWhereInput
-}
-
-/**
- * ProductCountOutputType without action
- */
-export type ProductCountOutputTypeCountColorsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  where?: Prisma.ColorWhereInput
+export type ProductCountOutputTypeCountVariantsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.VariantWhereInput
 }
 
 
@@ -765,8 +685,8 @@ export type ProductSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   images?: boolean
   category?: boolean
   guide?: boolean
-  sizes?: boolean | Prisma.Product$sizesArgs<ExtArgs>
-  colors?: boolean | Prisma.Product$colorsArgs<ExtArgs>
+  productType?: boolean
+  variants?: boolean | Prisma.Product$variantsArgs<ExtArgs>
   _count?: boolean | Prisma.ProductCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["product"]>
 
@@ -782,6 +702,7 @@ export type ProductSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   images?: boolean
   category?: boolean
   guide?: boolean
+  productType?: boolean
 }, ExtArgs["result"]["product"]>
 
 export type ProductSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -796,6 +717,7 @@ export type ProductSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   images?: boolean
   category?: boolean
   guide?: boolean
+  productType?: boolean
 }, ExtArgs["result"]["product"]>
 
 export type ProductSelectScalar = {
@@ -810,12 +732,12 @@ export type ProductSelectScalar = {
   images?: boolean
   category?: boolean
   guide?: boolean
+  productType?: boolean
 }
 
-export type ProductOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "slug" | "name" | "discount" | "description" | "price" | "createdAt" | "updatedAt" | "images" | "category" | "guide", ExtArgs["result"]["product"]>
+export type ProductOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "slug" | "name" | "discount" | "description" | "price" | "createdAt" | "updatedAt" | "images" | "category" | "guide" | "productType", ExtArgs["result"]["product"]>
 export type ProductInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  sizes?: boolean | Prisma.Product$sizesArgs<ExtArgs>
-  colors?: boolean | Prisma.Product$colorsArgs<ExtArgs>
+  variants?: boolean | Prisma.Product$variantsArgs<ExtArgs>
   _count?: boolean | Prisma.ProductCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ProductIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -824,8 +746,7 @@ export type ProductIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
 export type $ProductPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Product"
   objects: {
-    sizes: Prisma.$SizePayload<ExtArgs>[]
-    colors: Prisma.$ColorPayload<ExtArgs>[]
+    variants: Prisma.$VariantPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -839,6 +760,7 @@ export type $ProductPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     images: string[]
     category: string
     guide: string
+    productType: $Enums.ProductType
   }, ExtArgs["result"]["product"]>
   composites: {}
 }
@@ -1233,8 +1155,7 @@ readonly fields: ProductFieldRefs;
  */
 export interface Prisma__ProductClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
-  sizes<T extends Prisma.Product$sizesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$sizesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SizePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-  colors<T extends Prisma.Product$colorsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$colorsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ColorPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  variants<T extends Prisma.Product$variantsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$variantsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VariantPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1275,6 +1196,7 @@ export interface ProductFieldRefs {
   readonly images: Prisma.FieldRef<"Product", 'String[]'>
   readonly category: Prisma.FieldRef<"Product", 'String'>
   readonly guide: Prisma.FieldRef<"Product", 'String'>
+  readonly productType: Prisma.FieldRef<"Product", 'ProductType'>
 }
     
 
@@ -1668,51 +1590,27 @@ export type ProductDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Inter
 }
 
 /**
- * Product.sizes
+ * Product.variants
  */
-export type Product$sizesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+export type Product$variantsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   /**
-   * Select specific fields to fetch from the Size
+   * Select specific fields to fetch from the Variant
    */
-  select?: Prisma.SizeSelect<ExtArgs> | null
+  select?: Prisma.VariantSelect<ExtArgs> | null
   /**
-   * Omit specific fields from the Size
+   * Omit specific fields from the Variant
    */
-  omit?: Prisma.SizeOmit<ExtArgs> | null
+  omit?: Prisma.VariantOmit<ExtArgs> | null
   /**
    * Choose, which related nodes to fetch as well
    */
-  include?: Prisma.SizeInclude<ExtArgs> | null
-  where?: Prisma.SizeWhereInput
-  orderBy?: Prisma.SizeOrderByWithRelationInput | Prisma.SizeOrderByWithRelationInput[]
-  cursor?: Prisma.SizeWhereUniqueInput
+  include?: Prisma.VariantInclude<ExtArgs> | null
+  where?: Prisma.VariantWhereInput
+  orderBy?: Prisma.VariantOrderByWithRelationInput | Prisma.VariantOrderByWithRelationInput[]
+  cursor?: Prisma.VariantWhereUniqueInput
   take?: number
   skip?: number
-  distinct?: Prisma.SizeScalarFieldEnum | Prisma.SizeScalarFieldEnum[]
-}
-
-/**
- * Product.colors
- */
-export type Product$colorsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the Color
-   */
-  select?: Prisma.ColorSelect<ExtArgs> | null
-  /**
-   * Omit specific fields from the Color
-   */
-  omit?: Prisma.ColorOmit<ExtArgs> | null
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.ColorInclude<ExtArgs> | null
-  where?: Prisma.ColorWhereInput
-  orderBy?: Prisma.ColorOrderByWithRelationInput | Prisma.ColorOrderByWithRelationInput[]
-  cursor?: Prisma.ColorWhereUniqueInput
-  take?: number
-  skip?: number
-  distinct?: Prisma.ColorScalarFieldEnum | Prisma.ColorScalarFieldEnum[]
+  distinct?: Prisma.VariantScalarFieldEnum | Prisma.VariantScalarFieldEnum[]
 }
 
 /**

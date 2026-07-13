@@ -9,6 +9,14 @@
 * 🟢 You can import this file directly.
 */
 
+export const ProductType = {
+  SIZE_COLOR: 'SIZE_COLOR',
+  SIZE_ONLY: 'SIZE_ONLY'
+} as const
+
+export type ProductType = (typeof ProductType)[keyof typeof ProductType]
+
+
 export const ShippingZone = {
   INTERSTATE: 'INTERSTATE',
   MAINLAND: 'MAINLAND',

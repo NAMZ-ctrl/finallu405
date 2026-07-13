@@ -20,11 +20,18 @@ export async function getCheckoutData(userId: string, params: CheckoutParams) {
     const product = await prisma.product.findUnique({ where: { id: params.productId } });
     if (!product) return null;
 
-    // stock lives on Size, not Product — look up the specific size the user picked
-    const size = params.size
-      ? await prisma.size.findFirst({ where: { name: params.size, product_id: product.slug } })
+    // stock now lives on Variant — look up by slug + size + color
+    const variant = params.size
+      ? await prisma.variant.findFirst({
+          where: {
+            product_id: product.slug,
+            size: params.size,
+            color: params.color ?? null, // null for SIZE_ONLY products
+          },
+        })
       : null;
-    if (params.size && (!size || size.quantity < qty)) return null;
+
+    if (params.size && (!variant || variant.quantity < qty)) return null;
 
     const item: Cart = {
       productId: product.id,
@@ -43,7 +50,7 @@ export async function getCheckoutData(userId: string, params: CheckoutParams) {
     const address = user?.address as { state?: string; city?: string } | null;
     const shippingPrice = address?.state
       ? await calcShipping(address.state, address.city)
-      : 10000; // default until address is known
+      : 10000;
 
     const totalPrice = round2(itemsPrice + shippingPrice);
 

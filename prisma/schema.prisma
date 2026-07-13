@@ -1,8 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
   output   = "./app/generated/prisma"
@@ -12,20 +7,41 @@ datasource db {
   provider = "postgresql"
 }
 
+enum ProductType {
+  SIZE_COLOR  // sizes + colors, each combo has its own qty
+  SIZE_ONLY   // sizes only, no colors
+}
+
 model Product {
-  id          String   @id @default(uuid())
-  slug        String   @unique
+  id          String      @id @default(uuid())
+  slug        String      @unique
   name        String
   discount    Float
   description String
   price       Float
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
   images      String[]
   category    String
   guide       String
-  sizes       Size[]
-  colors      Color[]
+  productType ProductType @default(SIZE_ONLY)
+  variants    Variant[]   // replaces sizes[] and colors[]
+}
+
+// One row per size+color combo (or just size, if productType is SIZE_ONLY)
+// Examples:
+//   SIZE_COLOR product: { size: "XL", color: "Black", hexCode: "#000", qty: 5 }
+//   SIZE_COLOR product: { size: "XL", color: "Red",   hexCode: "#ff0", qty: 2 }
+//   SIZE_ONLY  product: { size: "XL", color: null,    hexCode: null,   qty: 8 }
+model Variant {
+  id         Int      @id @default(autoincrement())
+  product    Product  @relation(fields: [product_id], references: [slug], onDelete: Cascade)
+  product_id String
+  size       String
+  quantity   Int
+  color      String?  // null for SIZE_ONLY products
+  hexCode    String?  // null for SIZE_ONLY products
+  image      String[] // per-color images, empty for SIZE_ONLY
 }
 
 model User {
@@ -86,23 +102,6 @@ model VerificationToken {
   @@map("verification_tokens")
 }
 
-model Color {
-  id         Int      @id @default(autoincrement())
-  product    Product  @relation(fields: [product_id], references: [slug], onDelete: Cascade)
-  product_id String
-  hexCode    String
-  color      String
-  image      String[]
-}
-
-model Size {
-  id         Int     @id @default(autoincrement())
-  product    Product @relation(fields: [product_id], references: [slug], onDelete: Cascade)
-  product_id String
-  name       String
-  quantity   Int
-}
-
 model Cart {
   id            String   @id @default(cuid())
   userId        String?  @default(cuid())
@@ -136,15 +135,16 @@ model Order {
 }
 
 model OrderItem {
+  id        String  @id @default(uuid())
   orderId   String  @db.Uuid
   productId String  @db.Uuid
   name      String
   qty       Int
   image     String
   price     Decimal @db.Decimal(12, 2)
+  size      String
+  color     String? // nullable now — SIZE_ONLY products have no color
   order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-
-  @@id([orderId, productId], map: "orderItems_productID_pk")
 }
 
 enum ShippingZone {

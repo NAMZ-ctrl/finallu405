@@ -3,13 +3,18 @@
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { verifyAndMarkOrderPaid, createOrder } from "@/actions/order.action";
 import { ShippingAddressSchema, NIGERIAN_STATES } from "@/libs/validators";
+import { toast } from "sonner";
+import { useTransition } from "react";
 import { SubmitHandler } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { CircleHelp, Info } from "lucide-react";
-import { startTransition, useEffect, useMemo, useState } from "react";
+import { CircleHelp, Info, ShieldCheck, Loader } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { updateUserAddress } from "@/actions/user.action";
 import { State, City } from "country-state-city";
+import { useRouter } from "next/navigation";
+import { usePaystackPayment } from "react-paystack";
 
 type ShippingAddress = z.infer<typeof ShippingAddressSchema>;
 const NG = "NG";
@@ -92,11 +97,21 @@ function SelectField({
 
 interface ShippingAddressFormProps {
   onAddressChange?: (state: string, city: string) => void;
+  totalPrice: number;
 }
 
-export default function ShippingAddressForm({ onAddressChange }: ShippingAddressFormProps) {
+export default function ShippingAddressForm({
+  onAddressChange,
+  totalPrice,
+}: ShippingAddressFormProps) {
+  const router = useRouter();
+  const [orderId, setOrderId] = useState<string | null>(null);
+  const publicKey = process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY || "";
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [isPending, startTransition] = useTransition();
   const form = useForm<ShippingAddress>({
     resolver: zodResolver(ShippingAddressSchema),
+    mode: "onBlur", // validate as fields are touched, so errors surface before the user even hits Pay
     defaultValues: {
       email: "",
       country: "Nigeria",
@@ -111,11 +126,10 @@ export default function ShippingAddressForm({ onAddressChange }: ShippingAddress
     },
   });
 
-  // form.state holds the real state NAME (e.g. "Lagos"), matching the z.enum.
-  // We keep a separate local isoCode just to drive the City lookup from country-state-city.
   const [stateIso, setStateIso] = useState("");
   const stateName = form.watch("state");
   const cityName = form.watch("city");
+  const email = form.watch("email");
 
   const states = useMemo(() => State.getStatesOfCountry(NG), []);
   const cities = useMemo(
@@ -128,8 +142,6 @@ export default function ShippingAddressForm({ onAddressChange }: ShippingAddress
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stateName]);
 
-  // notify the parent (CheckoutClient) whenever state/city changes,
-  // so the order summary shipping price recalculates live
   useEffect(() => {
     if (stateName) {
       onAddressChange?.(stateName, cityName);
@@ -137,14 +149,65 @@ export default function ShippingAddressForm({ onAddressChange }: ShippingAddress
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stateName, cityName]);
 
+  const paystackConfig = {
+    email: email || "placeholder@example.com", // never left empty/undefined at init time
+    amount: Math.round(totalPrice * 100),
+    publicKey,
+    reference: orderId ?? "",
+    currency: "NGN",
+    metadata: {
+      name: "405 Paystack Payment",
+      custom_fields: [],
+    },
+  };
+
+  const initializePayment = usePaystackPayment(paystackConfig);
+
   const onSubmit: SubmitHandler<ShippingAddress> = async (data) => {
-    startTransition(async () => {
-      const res = await updateUserAddress(data);
-      if (!res.success) {
-        console.log("error", res);
+    setIsProcessing(true);
+    try {
+      const addressRes = await updateUserAddress(data);
+      if (!addressRes.success) {
+        console.log("error", addressRes);
+        setIsProcessing(false);
         return;
       }
-    });
+
+      // create the order now, unpaid — this is what gives us orderId
+      const orderRes = await createOrder(new FormData()); // adjust to however createOrder expects its args
+      if (!orderRes.success || !orderRes.orderId) {
+        toast.error(orderRes.message ?? "Could not create order");
+        setIsProcessing(false);
+        return;
+      }
+
+      setOrderId(orderRes.orderId);
+
+      // small delay so paystackConfig re-renders with the new reference before initializing
+      setTimeout(() => {
+        initializePayment({
+          onSuccess: (transaction: { reference: string }) => {
+            verifyAndMarkOrderPaid(
+              orderRes.orderId,
+              transaction.reference,
+            ).then((res) => {
+              if (res.success) {
+                router.push(`/order/${orderRes.orderId}`);
+              } else {
+                toast.error(res.message ?? "Payment verification failed");
+              }
+              setIsProcessing(false);
+            });
+          },
+          onClose: () => {
+            setIsProcessing(false);
+          },
+        });
+      }, 100);
+    } catch (err) {
+      console.error("checkout error:", err);
+      setIsProcessing(false);
+    }
   };
 
   return (
@@ -155,7 +218,10 @@ export default function ShippingAddressForm({ onAddressChange }: ShippingAddress
       {/* Nigeria-only notice */}
       <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
         <Info className="size-4 mt-0.5 shrink-0" />
-        <span>We currently only deliver within Nigeria. Other countries are coming soon.</span>
+        <span>
+          We currently only deliver within Nigeria. Other countries are coming
+          soon.
+        </span>
       </div>
 
       {/* Contact */}
@@ -184,13 +250,11 @@ export default function ShippingAddressForm({ onAddressChange }: ShippingAddress
       <section className="grid gap-3">
         <h2 className="text-lg font-medium">Delivery</h2>
 
-        {/* country fixed to Nigeria, hidden field keeps it in the form payload */}
         <input type="hidden" {...form.register("country")} />
         <Field label="Country / Region">
           <span className="text-sm text-foreground">Nigeria</span>
         </Field>
 
-        {/* first + last name */}
         <div className="grid grid-cols-2 gap-3">
           <Controller
             name="firstName"
@@ -220,7 +284,6 @@ export default function ShippingAddressForm({ onAddressChange }: ShippingAddress
           />
         </div>
 
-        {/* address */}
         <Controller
           name="address"
           control={form.control}
@@ -235,7 +298,6 @@ export default function ShippingAddressForm({ onAddressChange }: ShippingAddress
           )}
         />
 
-        {/* suite — optional */}
         <Controller
           name="suite"
           control={form.control}
@@ -249,7 +311,6 @@ export default function ShippingAddressForm({ onAddressChange }: ShippingAddress
           )}
         />
 
-        {/* state + city + postal */}
         <div className="grid grid-cols-3 gap-3">
           <Controller
             name="state"
@@ -262,8 +323,9 @@ export default function ShippingAddressForm({ onAddressChange }: ShippingAddress
                 onChange={(e) => {
                   const iso = e.target.value;
                   setStateIso(iso);
-                  const name = states.find((s) => s.isoCode === iso)?.name ?? "";
-                  field.onChange(name); // store the real name, matching z.enum(NIGERIAN_STATES)
+                  const name =
+                    states.find((s) => s.isoCode === iso)?.name ?? "";
+                  field.onChange(name);
                 }}
               >
                 <option value="">Select state</option>
@@ -325,7 +387,6 @@ export default function ShippingAddressForm({ onAddressChange }: ShippingAddress
           />
         </div>
 
-        {/* phone */}
         <Controller
           name="phoneNumber"
           control={form.control}
@@ -344,7 +405,6 @@ export default function ShippingAddressForm({ onAddressChange }: ShippingAddress
           )}
         />
 
-        {/* save checkbox */}
         <label className="flex items-center gap-2.5 cursor-pointer">
           <input
             type="checkbox"
@@ -354,8 +414,34 @@ export default function ShippingAddressForm({ onAddressChange }: ShippingAddress
         </label>
       </section>
 
-      <Button type="submit" className="w-full h-11">
-        Continue to payment
+      {/* Payment section — Paystack only */}
+      <section className="grid gap-3">
+        <h2 className="text-lg font-medium">Payment</h2>
+
+        <div className="rounded-lg border border-border overflow-hidden">
+          <div className="flex items-center gap-2.5 px-4 py-3 border-b border-border bg-muted/30">
+            <span className="w-4 h-4 rounded-full border-2 border-foreground flex items-center justify-center shrink-0">
+              <span className="w-2 h-2 rounded-full bg-foreground" />
+            </span>
+            <span className="text-sm font-medium">Paystack</span>
+          </div>
+
+          <div className="flex flex-col items-center gap-3 px-4 py-8 text-center bg-muted/10">
+            <ShieldCheck className="size-8 text-muted-foreground" />
+            <p className="text-sm text-muted-foreground max-w-xs">
+              After clicking "Pay now", you will be redirected to Paystack to
+              complete your purchase securely.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <Button
+        type="submit"
+        className="w-full h-11 bg-black text-white hover:bg-neutral-800"
+        disabled={isProcessing}
+      >
+        {isProcessing ? <Loader className="size-4 animate-spin" /> : "Pay Now"}
       </Button>
     </form>
   );

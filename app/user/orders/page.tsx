@@ -35,7 +35,6 @@ export default async function OrdersPage({ searchParams }: OrderPageProps) {
   return (
     <div>
       <h1 className="text-2xl font-bold mb-6">Orders</h1>
-
       {!orders || orders.length === 0 ? (
         <div className="py-10">
           <p className="text-sm text-muted-foreground mb-3">

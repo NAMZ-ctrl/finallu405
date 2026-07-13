@@ -52,12 +52,11 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   Product: 'Product',
+  Variant: 'Variant',
   User: 'User',
   Account: 'Account',
   Session: 'Session',
   VerificationToken: 'VerificationToken',
-  Color: 'Color',
-  Size: 'Size',
   Cart: 'Cart',
   Order: 'Order',
   OrderItem: 'OrderItem',
@@ -92,10 +91,24 @@ export const ProductScalarFieldEnum = {
   updatedAt: 'updatedAt',
   images: 'images',
   category: 'category',
-  guide: 'guide'
+  guide: 'guide',
+  productType: 'productType'
 } as const
 
 export type ProductScalarFieldEnum = (typeof ProductScalarFieldEnum)[keyof typeof ProductScalarFieldEnum]
+
+
+export const VariantScalarFieldEnum = {
+  id: 'id',
+  product_id: 'product_id',
+  size: 'size',
+  quantity: 'quantity',
+  color: 'color',
+  hexCode: 'hexCode',
+  image: 'image'
+} as const
+
+export type VariantScalarFieldEnum = (typeof VariantScalarFieldEnum)[keyof typeof VariantScalarFieldEnum]
 
 
 export const UserScalarFieldEnum = {
@@ -151,27 +164,6 @@ export const VerificationTokenScalarFieldEnum = {
 export type VerificationTokenScalarFieldEnum = (typeof VerificationTokenScalarFieldEnum)[keyof typeof VerificationTokenScalarFieldEnum]
 
 
-export const ColorScalarFieldEnum = {
-  id: 'id',
-  product_id: 'product_id',
-  hexCode: 'hexCode',
-  color: 'color',
-  image: 'image'
-} as const
-
-export type ColorScalarFieldEnum = (typeof ColorScalarFieldEnum)[keyof typeof ColorScalarFieldEnum]
-
-
-export const SizeScalarFieldEnum = {
-  id: 'id',
-  product_id: 'product_id',
-  name: 'name',
-  quantity: 'quantity'
-} as const
-
-export type SizeScalarFieldEnum = (typeof SizeScalarFieldEnum)[keyof typeof SizeScalarFieldEnum]
-
-
 export const CartScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
@@ -208,12 +200,15 @@ export type OrderScalarFieldEnum = (typeof OrderScalarFieldEnum)[keyof typeof Or
 
 
 export const OrderItemScalarFieldEnum = {
+  id: 'id',
   orderId: 'orderId',
   productId: 'productId',
   name: 'name',
   qty: 'qty',
   image: 'image',
-  price: 'price'
+  price: 'price',
+  size: 'size',
+  color: 'color'
 } as const
 
 export type OrderItemScalarFieldEnum = (typeof OrderItemScalarFieldEnum)[keyof typeof OrderItemScalarFieldEnum]
@@ -268,6 +263,14 @@ export const QueryMode = {
 export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
 
 
+export const NullsOrder = {
+  first: 'first',
+  last: 'last'
+} as const
+
+export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
 export const JsonNullValueFilter = {
   DbNull: DbNull,
   JsonNull: JsonNull,
@@ -275,12 +278,4 @@ export const JsonNullValueFilter = {
 } as const
 
 export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
-
-
-export const NullsOrder = {
-  first: 'first',
-  last: 'last'
-} as const
-
-export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 

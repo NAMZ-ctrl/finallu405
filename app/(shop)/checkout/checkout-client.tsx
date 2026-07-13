@@ -15,6 +15,7 @@ interface CheckoutClientProps {
     taxPrice: number;
     totalPrice: number;
   };
+
 }
 
 export default function CheckoutClient({ initialCart }: CheckoutClientProps) {
@@ -36,7 +37,7 @@ export default function CheckoutClient({ initialCart }: CheckoutClientProps) {
   return (
     <>
       <div className="px-6 md:px-12 lg:px-20 py-10 border-r border-border">
-        <ShippingAddressForm onAddressChange={handleAddressChange} />
+        <ShippingAddressForm onAddressChange={handleAddressChange} totalPrice={totalPrice}/>
       </div>
       <div className="md:sticky md:top-0 md:h-screen md:overflow-y-auto order-first md:order-last">
         <OrderSummary

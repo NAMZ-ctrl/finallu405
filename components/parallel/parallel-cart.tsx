@@ -6,7 +6,6 @@ import { removeItemFromCart, increaseQty } from "@/actions/cart.action";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Loader, Minus, Plus } from "lucide-react";
 import Image from "next/image";
-import { redirect } from "next/navigation";
 import Link from "next/link";
 import { InsertCart } from "@/libs/validators";
 import { formatCurrency } from "@/libs/helper";
@@ -21,9 +20,12 @@ export default function ParallelCart({ cart }: { cart?: InsertCart }) {
     return (
       <div className="flex flex-col items-center justify-center flex-1 gap-3 py-16 text-center">
         <p className="text-sm text-muted-foreground">Your cart is empty</p>
-        <Button className="text-sm underline underline-offset-4 hover:opacity-70 transition-opacity" onClick={() => redirect('/collections/all-products')}>
-            Continue shopping
-        </Button>
+        <Link
+          href="/collections/all-products"
+          className="text-sm underline underline-offset-4 hover:opacity-70 transition-opacity"
+        >
+          Continue shopping
+        </Link>
       </div>
     );
   }
@@ -31,7 +33,7 @@ export default function ParallelCart({ cart }: { cart?: InsertCart }) {
   return (
     <>
       {/* scrollable items */}
-      <div className="flex-1 overflow-y-auto divide-y divide-border px-5">
+      <div className="flex-1 overflow-y-auto divide-y divide-border">
         {cart.items.map((item) => (
           <div
             key={`${item.color}${item.qty}${item.size}${item.slug}`}
@@ -51,11 +53,18 @@ export default function ParallelCart({ cart }: { cart?: InsertCart }) {
             {/* info */}
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium truncate">{item.name}</p>
+
+              {/* size + color — color only shown for SIZE_COLOR products */}
               <div className="flex gap-2 text-xs text-muted-foreground mt-0.5">
                 <span>{item.size}</span>
-                <span>·</span>
-                <span>{item.color}</span>
+                {item.color && (
+                  <>
+                    <span>·</span>
+                    <span>{item.color}</span>
+                  </>
+                )}
               </div>
+
               <p className="text-sm font-medium mt-1.5">
                 {formatCurrency(Number(item.price))}
               </p>
@@ -71,7 +80,7 @@ export default function ParallelCart({ cart }: { cart?: InsertCart }) {
                     startTransition(async () => {
                       const res = await removeItemFromCart(
                         item.productId,
-                        item.color,
+                        item.color ?? "", // null for SIZE_ONLY
                         item.size,
                       );
                       if (!res.success) console.log("did not work");
@@ -99,7 +108,7 @@ export default function ParallelCart({ cart }: { cart?: InsertCart }) {
                       const res = await increaseQty(
                         item.productId,
                         item.size,
-                        item.color,
+                        item.color ?? "", // null for SIZE_ONLY
                       );
                       if (!res.success) console.log("did not work");
                     })
@@ -120,14 +129,18 @@ export default function ParallelCart({ cart }: { cart?: InsertCart }) {
       {/* sticky footer summary */}
       <div className="border-t border-border px-5 py-4 space-y-2 bg-background">
         <div className="flex justify-between text-sm text-muted-foreground">
-          <span>Subtotal ({totalQty} items)</span>
+          <span>Subtotal ({totalQty} {totalQty === 1 ? "item" : "items"})</span>
           <span className="text-foreground font-medium">
             {formatCurrency(Number(cart.itemsPrice))}
           </span>
         </div>
         <div className="flex justify-between text-sm text-muted-foreground">
           <span>Shipping</span>
-          <span className="text-green-600 font-medium">Free</span>
+          <span className="text-foreground font-medium">
+            {Number(cart.shippingPrice) === 0
+              ? <span className="text-green-600">Free</span>
+              : formatCurrency(Number(cart.shippingPrice))}
+          </span>
         </div>
         <div className="flex justify-between text-sm font-semibold pt-2 border-t border-border">
           <span>Total</span>
@@ -137,9 +150,7 @@ export default function ParallelCart({ cart }: { cart?: InsertCart }) {
         <Button
           className="w-full mt-1"
           disabled={isPending}
-          onClick={() =>
-            startTransition(() => router.push("/checkout"))
-          }
+          onClick={() => startTransition(() => router.push("/checkout"))}
         >
           {isPending ? (
             <Loader className="size-4 animate-spin" />

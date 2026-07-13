@@ -1,4 +1,5 @@
 "use client";
+
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { removeItemFromCart, increaseQty } from "@/actions/cart.action";
@@ -36,7 +37,6 @@ export default function CartTable({ cart }: CartProps) {
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-10">
-      {/* heading */}
       <div className="flex items-center gap-3 mb-8">
         <h1 className="text-2xl font-semibold tracking-tight">Your cart</h1>
         <span className="text-sm text-muted-foreground bg-muted px-2.5 py-0.5 rounded-full">
@@ -48,7 +48,10 @@ export default function CartTable({ cart }: CartProps) {
         {/* items list */}
         <div className="divide-y divide-border">
           {cart.items.map((item) => (
-            <div key={`${item.slug}${item.size}${item.color}${item.qty}`} className="flex gap-4 py-5">
+            <div
+              key={`${item.slug}${item.size}${item.color}${item.qty}`}
+              className="flex gap-4 py-5"
+            >
               {/* image */}
               <Link href={`/products/${item.slug}`} className="shrink-0">
                 <div className="w-20 h-20 rounded-lg border border-border overflow-hidden bg-muted">
@@ -70,10 +73,13 @@ export default function CartTable({ cart }: CartProps) {
                 >
                   {item.name}
                 </Link>
-                <div className="flex gap-3 mt-1 text-xs text-muted-foreground">
+
+                {/* size + color — color only shown for SIZE_COLOR products */}
+                <div className="flex flex-wrap gap-3 mt-1 text-xs text-muted-foreground">
                   <span>Size: {item.size}</span>
-                  <span>Color: {item.color}</span>
+                  {item.color && <span>Color: {item.color}</span>}
                 </div>
+
                 <p className="text-sm font-medium mt-2">
                   {formatCurrency(Number(item.price))}
                 </p>
@@ -87,7 +93,11 @@ export default function CartTable({ cart }: CartProps) {
                     disabled={isPending}
                     onClick={() =>
                       startTransition(async () => {
-                        await removeItemFromCart(item.productId, item.color, item.size);
+                        await removeItemFromCart(
+                          item.productId,
+                          item.color ?? "",
+                          item.size,
+                        );
                       })
                     }
                   >
@@ -109,7 +119,11 @@ export default function CartTable({ cart }: CartProps) {
                     disabled={isPending}
                     onClick={() =>
                       startTransition(async () => {
-                        await increaseQty(item.productId, item.size, item.color);
+                        await increaseQty(
+                          item.productId,
+                          item.size,
+                          item.color ?? "",
+                        );
                       })
                     }
                   >
@@ -120,15 +134,26 @@ export default function CartTable({ cart }: CartProps) {
                     )}
                   </Button>
 
-                  {/* remove entirely */}
+                  {/* remove entirely — calls removeItemFromCart with qty forced
+                      to 1 so the action's "if qty === 1, filter it out" branch fires,
+                      regardless of how many are actually in the cart */}
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7 ml-auto text-muted-foreground hover:text-destructive"
+                    className="h-7 w-7 ml-auto text-muted-foreground hover:text-destructive transition-colors"
                     disabled={isPending}
                     onClick={() =>
                       startTransition(async () => {
-                        await removeItemFromCart(item.productId, item.color, item.size);
+                        // call removeItemFromCart repeatedly until item is gone,
+                        // or better: add a dedicated deleteCartItem action later
+                        const promises = Array.from({ length: Number(item.qty) }, () =>
+                          removeItemFromCart(
+                            item.productId,
+                            item.color ?? "",
+                            item.size,
+                          ),
+                        );
+                        await Promise.all(promises);
                       })
                     }
                   >
@@ -141,20 +166,30 @@ export default function CartTable({ cart }: CartProps) {
         </div>
 
         {/* order summary */}
-        <Card className="sticky top-4">
+        <Card className="sticky top-24">
           <CardContent className="p-5 space-y-3">
             <h2 className="font-semibold text-base">Order summary</h2>
 
             <div className="space-y-2 text-sm text-muted-foreground">
               <div className="flex justify-between">
-                <span>Subtotal ({totalQty} items)</span>
+                <span>Subtotal ({totalQty} {totalQty === 1 ? "item" : "items"})</span>
                 <span className="text-foreground font-medium">
                   {formatCurrency(Number(cart.itemsPrice))}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span>Shipping</span>
-                <span className="text-green-600 font-medium">Free</span>
+                <span className="text-foreground font-medium">
+                  {Number(cart.shippingPrice) === 0
+                    ? <span className="text-green-600">Free</span>
+                    : formatCurrency(Number(cart.shippingPrice))}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span>Tax</span>
+                <span className="text-foreground font-medium">
+                  {formatCurrency(Number(cart.taxPrice))}
+                </span>
               </div>
             </div>
 
@@ -166,10 +201,7 @@ export default function CartTable({ cart }: CartProps) {
             <Button
               className="w-full mt-2"
               disabled={isPending}
-
-              onClick={() =>
-                startTransition(() => router.push("/checkout"))
-              }
+              onClick={() => startTransition(() => router.push("/checkout"))}
             >
               {isPending ? (
                 <Loader className="size-4 animate-spin" />

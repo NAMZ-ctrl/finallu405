@@ -2,12 +2,12 @@
 
 import { SquareArrowOutUpRight } from "lucide-react";
 import React from "react";
-import { Size } from "@/prisma/app/generated/prisma/client";
+import { Variant } from "@/prisma/app/generated/prisma/client";
 import SizeGuide from "./size-guide";
 import { useModal } from "@/store/modalStore";
 
 interface SizeProp {
-  sizes: Size[];
+  sizes: Variant[]; // unique variants passed from product-info
   setSelectedSize: React.Dispatch<React.SetStateAction<string>>;
   selectedSize: string;
   guide: string;
@@ -35,33 +35,33 @@ export default function SizeContainer({
       <fieldset className="flex flex-col gap-3">
         <legend className="font-bold">Size</legend>
         <div className="flex flex-wrap gap-2 mt-2">
-          {sizes.map((size, index) => {
-            const outOfStock = Number(size.quantity) <= 0;
+          {sizes.map((variant, index) => {
+            const outOfStock = Number(variant.quantity) <= 0;
 
             return (
               <div key={index}>
                 <input
                   type="radio"
-                  id={size.name}
+                  id={variant.size}
                   name="size"
                   className="hidden"
-                  value={size.name}
-                  checked={selectedSize === size.name}
+                  value={variant.size}
+                  checked={selectedSize === variant.size}
                   disabled={outOfStock}
                   onChange={(e) => setSelectedSize(e.target.value)}
                 />
                 <label
-                  htmlFor={size.name}
+                  htmlFor={variant.size}
                   className={`relative border-2 w-14 h-10 rounded-2xl flex items-center justify-center p-2 transition-colors duration-200 text-sm font-medium
                     ${
                       outOfStock
                         ? "bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed"
-                        : selectedSize === size.name
+                        : selectedSize === variant.size
                           ? "bg-black text-white border-black hover:cursor-pointer"
                           : "bg-white text-black border-gray-200 hover:border-gray-400 hover:cursor-pointer"
                     }`}
                 >
-                  {size.name}
+                  {variant.size}
                   {outOfStock && (
                     <span className="absolute inset-0 flex items-center justify-center">
                       <span className="w-[85%] h-[1.5px] bg-gray-400 rotate-[-8deg]" />
