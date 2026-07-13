@@ -52,5 +52,10 @@
     "tailwindcss": "^4",
     "tsx": "^4.22.3",
     "typescript": "^5"
+  },
+  "overrides": {
+    "react-paystack":{
+      "react": "^19.0.0"
+    }
   }
 }
