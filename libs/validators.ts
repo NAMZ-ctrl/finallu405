@@ -84,7 +84,7 @@ export const ShippingAddressSchema = z.object({
   suite: z.string().optional(),
   city: z.string().min(1, "city must be at least one character"),
   state: z.enum(NIGERIAN_STATES, { message: "Please select a valid Nigerian state" }),
-  postalCode: z.string().min(2, "must at least be two characters"),
+  postalCode: z.string().min(2, "must at least be two characters").optional(),
   phoneNumber: z.string().min(2, "must at least be two characters"),
 });
 
