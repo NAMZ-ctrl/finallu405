@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { getCheckoutData } from "@/actions/checkout.action"; // moved — see note below
+import { getCheckoutData } from "@/libs/checkout";
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
 import CheckoutClient from "./checkout-client";
@@ -28,7 +28,10 @@ export default async function CheckOutPage({ searchParams }: CheckoutPageProps) 
 
   return (
     <div className="min-h-screen grid md:grid-cols-[1fr_420px] lg:grid-cols-[1fr_480px]">
-      <CheckoutClient initialCart={checkoutData} />
+      <CheckoutClient
+        initialCart={checkoutData}
+        searchParams={params}
+      />
     </div>
   );
 }

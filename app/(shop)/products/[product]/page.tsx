@@ -1,7 +1,7 @@
-import ProductImage from "@/components/product/images-comp/product-image";
-import ProductInfo from "@/components/product/detailed-prod/product-info";
-import { notFound } from "next/navigation";
+// app/(shop)/products/[product]/page.tsx
 import { getVariantsBySlug, getProductBySlug } from "@/actions/products.actions";
+import { notFound } from "next/navigation";
+import ProductPageClient from "./product-page-client";
 
 interface Params {
   params: Promise<{ product: string }>;
@@ -17,10 +17,5 @@ export default async function ProductPage({ params }: Params) {
 
   if (!singleProduct) notFound();
 
-  return (
-    <section className="grid md:grid-cols-[1fr_0.6fr] gap-8 lg:gap-12 px-4 md:px-8 lg:px-12 py-6 min-h-screen">
-      <ProductImage images={singleProduct.images} productName={singleProduct.name} />
-      <ProductInfo product={singleProduct} variants={variants} />
-    </section>
-  );
+  return <ProductPageClient product={singleProduct} variants={variants} />;
 }

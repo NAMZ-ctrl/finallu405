@@ -11,7 +11,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { productDefaultValues } from "@/constants";
 import { createProduct, updateProduct } from "@/actions/products.actions";
 import { Button } from "@/components/ui/button";
-import { Plus, Trash2, X, Loader } from "lucide-react";
+import { Plus, Trash2, X, Loader, Check } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import { UploadDropzone } from "@/libs/uploadthing";
 import Image from "next/image";
@@ -24,7 +24,15 @@ interface ProductFormProps {
 
 type ProductFormValues = z.infer<typeof insertProductSchema> & { id?: string };
 
-function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
+function Field({
+  label,
+  error,
+  children,
+}: {
+  label: string;
+  error?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="grid gap-1.5">
       <label className="text-sm font-semibold text-foreground">{label}</label>
@@ -56,7 +64,8 @@ const dropzoneAppearance = {
   container: "border border-dashed border-border rounded-lg py-6",
   label: "text-foreground text-sm font-medium",
   allowedContent: "text-muted-foreground text-xs",
-  button: "bg-black text-white hover:bg-neutral-800 rounded-lg px-4 py-2 text-sm font-medium",
+  button:
+    "bg-black text-white hover:bg-neutral-800 rounded-lg px-4 py-2 text-sm font-medium",
 };
 
 export default function ProductForm({ type, product, productId }: ProductFormProps) {
@@ -77,7 +86,14 @@ export default function ProductForm({ type, product, productId }: ProductFormPro
         : { ...productDefaultValues, productType: "SIZE_ONLY", variants: [] },
   });
 
-  const { register, control, handleSubmit, watch, setValue, formState: { errors } } = form;
+  const {
+    register,
+    control,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { errors },
+  } = form;
 
   const {
     fields: variantFields,
@@ -106,20 +122,29 @@ export default function ProductForm({ type, product, productId }: ProductFormPro
   };
 
   const removeImageAt = (idx: number) => {
-    setValue("images", images.filter((_, i) => i !== idx));
+    setValue(
+      "images",
+      images.filter((_, i) => i !== idx),
+    );
   };
 
   const onSubmit = (data: ProductFormValues) => {
     startFormTransition(async () => {
       if (type === "Create") {
         const res = await createProduct(data);
-        if (!res.success) { toast.error(res.message ?? "Failed to create product"); return; }
+        if (!res.success) {
+          toast.error(res.message ?? "Failed to create product");
+          return;
+        }
         toast.success("Product created successfully");
         router.push("/admin/products");
       } else {
         if (!productId) return;
         const res = await updateProduct({ ...data, id: productId });
-        if (!res.success) { toast.error(res.message ?? "Failed to update product"); return; }
+        if (!res.success) {
+          toast.error(res.message ?? "Failed to update product");
+          return;
+        }
         toast.success("Product updated successfully");
         router.push("/admin/products");
       }
@@ -127,15 +152,26 @@ export default function ProductForm({ type, product, productId }: ProductFormPro
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="max-w-3xl mx-auto py-10 px-4 grid gap-8">
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      className="max-w-3xl mx-auto py-10 px-4 grid gap-8"
+    >
       <div>
-        <h1 className="text-2xl font-bold">{type === "Create" ? "Add Product" : "Edit Product"}</h1>
-        <p className="text-sm text-muted-foreground mt-1">Add necessary product information here</p>
+        <h1 className="text-2xl font-bold">
+          {type === "Create" ? "Add Product" : "Edit Product"}
+        </h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          Add necessary product information here
+        </p>
       </div>
 
       {/* name */}
       <Field label="Product Name" error={errors.name?.message}>
-        <input {...register("name")} placeholder="Product Name / Title" className={inputClass} />
+        <input
+          {...register("name")}
+          placeholder="Product Name / Title"
+          className={inputClass}
+        />
       </Field>
 
       {/* slug */}
@@ -145,10 +181,15 @@ export default function ProductForm({ type, product, productId }: ProductFormPro
             {...register("slug")}
             placeholder="product-slug"
             className={inputClass}
-            onChange={(e) => { setSlugManuallyEdited(true); setValue("slug", e.target.value); }}
+            onChange={(e) => {
+              setSlugManuallyEdited(true);
+              setValue("slug", e.target.value);
+            }}
           />
           {slugManuallyEdited && (
-            <Button type="button" variant="outline" onClick={resetSlugToAuto}>Auto</Button>
+            <Button type="button" variant="outline" onClick={resetSlugToAuto}>
+              Auto
+            </Button>
           )}
         </div>
       </Field>
@@ -173,21 +214,34 @@ export default function ProductForm({ type, product, productId }: ProductFormPro
             appearance={dropzoneAppearance}
             onClientUploadComplete={(res) => {
               const url = res?.[0]?.appUrl ?? res?.[0]?.url;
-              if (url) { setValue("guide", url); toast.success("Guide image uploaded"); }
-              else { toast.error("Upload completed but no file URL was returned"); }
+              if (url) {
+                setValue("guide", url);
+                toast.success("Guide image uploaded");
+              } else {
+                toast.error("Upload completed but no file URL was returned");
+              }
             }}
-            onUploadError={(error) => { toast.error(`Upload failed: ${error.message}`); }}
+            onUploadError={(error) => {
+              toast.error(`Upload failed: ${error.message}`);
+            }}
           />
         )}
       </Field>
 
       {/* images */}
-      <Field label="Product Images" error={errors.images?.message as string | undefined}>
+      <Field
+        label="Product Images"
+        error={errors.images?.message as string | undefined}
+      >
         <div className="grid gap-3">
           {images && images.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {images.map((url, idx) => (
-                <ImagePreview key={idx} url={url} onRemove={() => removeImageAt(idx)} />
+                <ImagePreview
+                  key={idx}
+                  url={url}
+                  onRemove={() => removeImageAt(idx)}
+                />
               ))}
             </div>
           )}
@@ -196,17 +250,27 @@ export default function ProductForm({ type, product, productId }: ProductFormPro
             appearance={dropzoneAppearance}
             onClientUploadComplete={(res) => {
               const url = res?.[0]?.appUrl ?? res?.[0]?.url;
-              if (url) { setValue("images", [...(images ?? []), url]); toast.success("Image uploaded"); }
-              else { toast.error("Upload completed but no file URL was returned"); }
+              if (url) {
+                setValue("images", [...(images ?? []), url]);
+                toast.success("Image uploaded");
+              } else {
+                toast.error("Upload completed but no file URL was returned");
+              }
             }}
-            onUploadError={(error) => { toast.error(`Upload failed: ${error.message}`); }}
+            onUploadError={(error) => {
+              toast.error(`Upload failed: ${error.message}`);
+            }}
           />
         </div>
       </Field>
 
       {/* category */}
       <Field label="Category" error={errors.category?.message}>
-        <input {...register("category")} placeholder="e.g. sweatpants" className={inputClass} />
+        <input
+          {...register("category")}
+          placeholder="e.g. sweatpants"
+          className={inputClass}
+        />
       </Field>
 
       {/* price + discount */}
@@ -275,9 +339,14 @@ export default function ProductForm({ type, product, productId }: ProductFormPro
 
         {variantFields.map((field, idx) => {
           const variantImage = watch(`variants.${idx}.image`);
+          const assignedImage = variantImage?.[0];
 
           return (
-            <div key={field.id} className="grid gap-3 border border-border rounded-lg p-4">
+            <div
+              key={field.id}
+              className="grid gap-4 border border-border rounded-lg p-4"
+            >
+              {/* size + qty + color fields */}
               <div
                 className={`grid gap-3 items-end ${
                   isSizeColor
@@ -292,10 +361,15 @@ export default function ProductForm({ type, product, productId }: ProductFormPro
                     className={inputClass}
                   />
                 </Field>
-                <Field label="Quantity" error={errors.variants?.[idx]?.quantity?.message}>
+                <Field
+                  label="Quantity"
+                  error={errors.variants?.[idx]?.quantity?.message}
+                >
                   <input
                     type="number"
-                    {...register(`variants.${idx}.quantity` as const, { valueAsNumber: true })}
+                    {...register(`variants.${idx}.quantity` as const, {
+                      valueAsNumber: true,
+                    })}
                     placeholder="0"
                     className={inputClass}
                   />
@@ -315,7 +389,10 @@ export default function ProductForm({ type, product, productId }: ProductFormPro
                         />
                       )}
                     />
-                    <Field label="Color name" error={(errors.variants?.[idx] as any)?.color?.message}>
+                    <Field
+                      label="Color name"
+                      error={(errors.variants?.[idx] as any)?.color?.message}
+                    >
                       <input
                         {...register(`variants.${idx}.color` as const)}
                         placeholder="e.g. Black"
@@ -336,33 +413,80 @@ export default function ProductForm({ type, product, productId }: ProductFormPro
                 </Button>
               </div>
 
+              {/* image assignment — only for SIZE_COLOR */}
               {isSizeColor && (
-                <Field label="Color image" error={(errors.variants?.[idx] as any)?.image?.message}>
-                  {variantImage && variantImage.length > 0 ? (
-                    <ImagePreview
-                      url={variantImage[0]}
-                      onRemove={() => setValue(`variants.${idx}.image`, [])}
-                    />
+                <div className="grid gap-2">
+                  <p className="text-sm font-medium text-foreground">
+                    Assign image for this color
+                    {assignedImage && (
+                      <span className="ml-2 text-xs text-muted-foreground font-normal">
+                        (click to change or click assigned image to remove)
+                      </span>
+                    )}
+                  </p>
+
+                  {images && images.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {images.map((url, imgIdx) => {
+                        const isAssigned = assignedImage === url;
+                        return (
+                          <button
+                            key={imgIdx}
+                            type="button"
+                            title={isAssigned ? "Click to unassign" : "Click to assign"}
+                            onClick={() =>
+                              setValue(
+                                `variants.${idx}.image`,
+                                isAssigned ? [] : [url],
+                              )
+                            }
+                            className={`relative w-16 h-16 rounded-lg overflow-hidden border-2 transition-all duration-200
+                              ${
+                                isAssigned
+                                  ? "border-foreground ring-2 ring-foreground ring-offset-2"
+                                  : "border-border hover:border-foreground/50"
+                              }`}
+                          >
+                            <Image
+                              src={url}
+                              alt={`Product image ${imgIdx + 1}`}
+                              fill
+                              sizes="64px"
+                              className="object-cover"
+                            />
+                            {/* checkmark overlay on assigned image */}
+                            {isAssigned && (
+                              <span className="absolute inset-0 bg-black/30 flex items-center justify-center">
+                                <span className="w-5 h-5 rounded-full bg-white flex items-center justify-center">
+                                  <Check className="size-3 text-black" />
+                                </span>
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
                   ) : (
-                    <UploadDropzone
-                      endpoint="imageUploader"
-                      appearance={dropzoneAppearance}
-                      onClientUploadComplete={(res) => {
-                        const url = res?.[0]?.appUrl ?? res?.[0]?.url;
-                        if (url) { setValue(`variants.${idx}.image`, [url]); toast.success("Image uploaded"); }
-                        else { toast.error("Upload completed but no file URL was returned"); }
-                      }}
-                      onUploadError={(error) => { toast.error(`Upload failed: ${error.message}`); }}
-                    />
+                    <p className="text-xs text-muted-foreground bg-muted rounded-lg px-3 py-2">
+                      Upload product images above first, then come back here to assign one to this color.
+                    </p>
                   )}
-                </Field>
+
+                  {(errors.variants?.[idx] as any)?.image?.message && (
+                    <p className="text-xs text-destructive">
+                      {(errors.variants?.[idx] as any).image.message}
+                    </p>
+                  )}
+                </div>
               )}
             </div>
           );
         })}
 
         {(errors.variants as any)?.message && (
-          <p className="text-xs text-destructive">{(errors.variants as any).message}</p>
+          <p className="text-xs text-destructive">
+            {(errors.variants as any).message}
+          </p>
         )}
       </div>
 

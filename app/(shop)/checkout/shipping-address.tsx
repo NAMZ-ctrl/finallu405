@@ -19,7 +19,6 @@ import { usePaystackPayment } from "react-paystack";
 type ShippingAddress = z.infer<typeof ShippingAddressSchema>;
 const NG = "NG";
 
-// reusable floating-label field wrapper
 function Field({
   label,
   error,
@@ -52,7 +51,6 @@ function Field({
   );
 }
 
-// floating-label select
 function SelectField({
   label,
   error,
@@ -98,20 +96,29 @@ function SelectField({
 interface ShippingAddressFormProps {
   onAddressChange?: (state: string, city: string) => void;
   totalPrice: number;
+  searchParams?: {
+    source?: string;
+    productId?: string;
+    qty?: string;
+    size?: string;
+    color?: string;
+  };
 }
 
 export default function ShippingAddressForm({
   onAddressChange,
   totalPrice,
+  searchParams,
 }: ShippingAddressFormProps) {
   const router = useRouter();
   const [orderId, setOrderId] = useState<string | null>(null);
   const publicKey = process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY || "";
   const [isProcessing, setIsProcessing] = useState(false);
   const [isPending, startTransition] = useTransition();
+
   const form = useForm<ShippingAddress>({
     resolver: zodResolver(ShippingAddressSchema),
-    mode: "onBlur", // validate as fields are touched, so errors surface before the user even hits Pay
+    mode: "onBlur",
     defaultValues: {
       email: "",
       country: "Nigeria",
@@ -150,7 +157,7 @@ export default function ShippingAddressForm({
   }, [stateName, cityName]);
 
   const paystackConfig = {
-    email: email || "placeholder@example.com", // never left empty/undefined at init time
+    email: email || "placeholder@example.com",
     amount: Math.round(totalPrice * 100),
     publicKey,
     reference: orderId ?? "",
@@ -173,8 +180,15 @@ export default function ShippingAddressForm({
         return;
       }
 
-      // create the order now, unpaid — this is what gives us orderId
-      const orderRes = await createOrder(new FormData()); // adjust to however createOrder expects its args
+      // build FormData — include buy-now params if this is a buy-now checkout
+      const formData = new FormData();
+      if (searchParams?.source) formData.set("source", searchParams.source);
+      if (searchParams?.productId) formData.set("productId", searchParams.productId);
+      if (searchParams?.qty) formData.set("qty", searchParams.qty);
+      if (searchParams?.size) formData.set("size", searchParams.size);
+      if (searchParams?.color) formData.set("color", searchParams.color);
+
+      const orderRes = await createOrder(formData);
       if (!orderRes.success || !orderRes.orderId) {
         toast.error(orderRes.message ?? "Could not create order");
         setIsProcessing(false);
@@ -183,7 +197,7 @@ export default function ShippingAddressForm({
 
       setOrderId(orderRes.orderId);
 
-      // small delay so paystackConfig re-renders with the new reference before initializing
+      // small delay so paystackConfig re-renders with the new reference
       setTimeout(() => {
         initializePayment({
           onSuccess: (transaction: { reference: string }) => {
@@ -219,8 +233,7 @@ export default function ShippingAddressForm({
       <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
         <Info className="size-4 mt-0.5 shrink-0" />
         <span>
-          We currently only deliver within Nigeria. Other countries are coming
-          soon.
+          We currently only deliver within Nigeria. Other countries are coming soon.
         </span>
       </div>
 
@@ -414,7 +427,7 @@ export default function ShippingAddressForm({
         </label>
       </section>
 
-      {/* Payment section — Paystack only */}
+      {/* Payment */}
       <section className="grid gap-3">
         <h2 className="text-lg font-medium">Payment</h2>
 
@@ -441,7 +454,11 @@ export default function ShippingAddressForm({
         className="w-full h-11 bg-black text-white hover:bg-neutral-800"
         disabled={isProcessing}
       >
-        {isProcessing ? <Loader className="size-4 animate-spin" /> : "Pay Now"}
+        {isProcessing ? (
+          <Loader className="size-4 animate-spin" />
+        ) : (
+          "Pay Now"
+        )}
       </Button>
     </form>
   );

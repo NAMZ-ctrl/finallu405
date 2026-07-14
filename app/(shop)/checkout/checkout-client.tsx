@@ -7,6 +7,14 @@ import { getLiveShippingPrice } from "@/actions/checkout.action";
 import { round2 } from "@/libs/helper";
 import { Cart } from "@/libs/validators";
 
+interface SearchParams {
+  source?: string;
+  productId?: string;
+  qty?: string;
+  size?: string;
+  color?: string;
+}
+
 interface CheckoutClientProps {
   initialCart: {
     items: Cart[];
@@ -15,10 +23,13 @@ interface CheckoutClientProps {
     taxPrice: number;
     totalPrice: number;
   };
-
+  searchParams?: SearchParams;
 }
 
-export default function CheckoutClient({ initialCart }: CheckoutClientProps) {
+export default function CheckoutClient({
+  initialCart,
+  searchParams,
+}: CheckoutClientProps) {
   const [shippingPrice, setShippingPrice] = useState(initialCart.shippingPrice);
   const [isCalculatingShipping, setIsCalculatingShipping] = useState(false);
 
@@ -32,12 +43,18 @@ export default function CheckoutClient({ initialCart }: CheckoutClientProps) {
     }
   };
 
-  const totalPrice = round2(initialCart.itemsPrice + shippingPrice + initialCart.taxPrice);
+  const totalPrice = round2(
+    initialCart.itemsPrice + shippingPrice + initialCart.taxPrice,
+  );
 
   return (
     <>
       <div className="px-6 md:px-12 lg:px-20 py-10 border-r border-border">
-        <ShippingAddressForm onAddressChange={handleAddressChange} totalPrice={totalPrice}/>
+        <ShippingAddressForm
+          onAddressChange={handleAddressChange}
+          totalPrice={totalPrice}
+          searchParams={searchParams}
+        />
       </div>
       <div className="md:sticky md:top-0 md:h-screen md:overflow-y-auto order-first md:order-last">
         <OrderSummary

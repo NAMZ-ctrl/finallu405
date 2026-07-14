@@ -2,28 +2,23 @@
 
 import { auth } from "@/auth";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
-import { getMyCart } from "./cart.action";
+import { getCheckoutData } from "@/libs/checkout";
 import { GetUserById } from "./user.action";
 import { z } from "zod";
 import { insertOrderSchema } from "@/libs/validators";
 import { prisma } from "@/db/db";
 
 const PAGE_SIZE = 10;
-// create order and create order items
+
 export async function createOrder(formData: FormData) {
   try {
     const session = await auth();
     if (!session) throw new Error("User not authenticated");
 
-    const cart = await getMyCart();
-    if (!cart) throw new Error("Cart not found");
-
     const userId = session.user.id as string;
     if (!userId) throw new Error("User ID not found");
-    const user = await GetUserById(userId);
 
-    if (!cart.items || cart.items.length === 0)
-      return { success: false, message: "Cart is empty", redirectTo: "/cart" };
+    const user = await GetUserById(userId);
     if (!user.address)
       return {
         success: false,
@@ -31,13 +26,37 @@ export async function createOrder(formData: FormData) {
         redirectTo: "/shipping-address",
       };
 
+    // read buy-now params from the hidden form fields if present
+    const source = formData.get("source") as string | null;
+    const productId = formData.get("productId") as string | null;
+    const qty = formData.get("qty") as string | null;
+    const size = formData.get("size") as string | null;
+    const color = formData.get("color") as string | null;
+
+    // getCheckoutData handles both flows:
+    // - buy-now: builds a single-item order from the URL params
+    // - cart:    reads the user's existing cart
+    const checkoutData = await getCheckoutData(userId, {
+      source: source ?? undefined,
+      productId: productId ?? undefined,
+      qty: qty ?? undefined,
+      size: size ?? undefined,
+      color: color ?? undefined,
+    });
+
+    if (!checkoutData)
+      return { success: false, message: "Could not load order data" };
+
+    if (!checkoutData.items || checkoutData.items.length === 0)
+      return { success: false, message: "No items to order", redirectTo: "/cart" };
+
     const orderObject = insertOrderSchema.safeParse({
       userId: user.id,
       shippingAddress: user.address,
-      itemsPrice: cart.itemsPrice,
-      shippingPrice: cart.shippingPrice,
-      taxPrice: cart.taxPrice,
-      totalPrice: cart.totalPrice,
+      itemsPrice: checkoutData.itemsPrice,
+      shippingPrice: checkoutData.shippingPrice,
+      taxPrice: checkoutData.taxPrice,
+      totalPrice: checkoutData.totalPrice,
       paymentMethod: "Paystack",
     });
 
@@ -52,7 +71,7 @@ export async function createOrder(formData: FormData) {
         data: orderObject.data,
       });
 
-      for (const item of cart.items) {
+      for (const item of checkoutData.items) {
         await tx.orderItem.create({
           data: {
             orderId: order.id,
@@ -62,7 +81,7 @@ export async function createOrder(formData: FormData) {
             image: item.image,
             price: item.price,
             size: item.size,
-            color: item.color,
+            color: item.color ?? null,
           },
         });
       }
@@ -88,7 +107,6 @@ export async function createOrder(formData: FormData) {
   }
 }
 
-// get users order
 export async function getMyOrders({
   limit = PAGE_SIZE,
   page,
@@ -138,8 +156,6 @@ export async function verifyAndMarkOrderPaid(
     const order = await prisma.order.findUnique({ where: { id: orderId } });
     if (!order) return { success: false, message: "Order not found" };
 
-    // guard against double-processing if this ever gets called twice
-    // (e.g. both onSuccess and a webhook firing for the same payment)
     if (order.isPaid) {
       return { success: true, message: "Order already marked as paid" };
     }
@@ -166,7 +182,7 @@ export async function verifyAndMarkOrderPaid(
         },
       });
 
-      // clear the cart now that payment is genuinely confirmed
+      // clear cart after payment confirmed — only for cart flow, not buy-now
       if (userId) {
         const cart = await tx.cart.findFirst({ where: { userId } });
         if (cart) {

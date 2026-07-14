@@ -3,25 +3,35 @@
 import { Button } from "@/components/ui/button";
 import SizeContainer from "./sizes-comp";
 import { toast } from "sonner";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import IncreDecre from "./incre-decre";
 import Description from "./description";
 import AddToCart from "@/components/product/add-to-cart";
 import { addToCart } from "@/actions/cart.action";
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import { Product, Variant } from "@/prisma/app/generated/prisma/client";
 import ColorContainer from "./color-comp";
 import { buyNow } from "@/actions/buy.action";
 import { useCartStore } from "@/store/cart-store";
 import { getDiscountedPrice } from "@/libs/helper";
+import ProductImage from "@/components/product/images-comp/product-image";
 
 interface ProductProp {
   product: Product;
   variants: Variant[];
+  images: string[];
+  activeImageIndex: number;
+  onImageIndexChange: (index: number) => void;
 }
 
-export default function ProductInfo({ product, variants }: ProductProp) {
+export default function ProductInfo({
+  product,
+  variants,
+  images,
+  activeImageIndex,
+  onImageIndexChange,
+}: ProductProp) {
   const router = useRouter();
   const [selectedColor, setSelectedColor] = useState("");
   const [selectedSize, setSelectedSize] = useState("");
@@ -29,19 +39,14 @@ export default function ProductInfo({ product, variants }: ProductProp) {
   const incrementCart = useCartStore((s) => s.increment);
 
   const isSizeColor = product.productType === "SIZE_COLOR";
-
   const hasDiscount = product.discount > 0;
   const discountedPrice = getDiscountedPrice(Number(product.price), product.discount);
 
-  // unique sizes for the size picker
   const uniqueSizes = [...new Map(variants.map((v) => [v.size, v])).values()];
-
-  // unique colors for SIZE_COLOR products
   const uniqueColors = isSizeColor
     ? [...new Map(variants.filter((v) => v.color).map((v) => [v.color, v])).values()]
     : [];
 
-  // find the exact variant matching the current selection
   const selectedVariant = variants.find((v) =>
     isSizeColor
       ? v.size === selectedSize && v.color === selectedColor
@@ -49,15 +54,23 @@ export default function ProductInfo({ product, variants }: ProductProp) {
   );
   const availableStock = selectedVariant ? Number(selectedVariant.quantity) : undefined;
 
-  // gate: for SIZE_COLOR, both size and color must be picked and in stock
   const canAddToCart = isSizeColor
     ? !!selectedSize && !!selectedColor && availableStock !== undefined && availableStock > 0 && qty <= availableStock
     : !!selectedSize && availableStock !== undefined && availableStock > 0 && qty <= availableStock;
 
-  // reset qty when selection changes
   useEffect(() => {
     setQty(1);
   }, [selectedSize, selectedColor]);
+
+  // when a color is selected, jump the slideshow to the image tagged to that color
+  const handleColorSelect = (color: string) => {
+    setSelectedColor(color);
+    const colorVariant = uniqueColors.find((v) => v.color === color);
+    if (colorVariant && colorVariant.image.length > 0) {
+      const imageIndex = images.findIndex((img) => img === colorVariant.image[0]);
+      if (imageIndex !== -1) onImageIndexChange(imageIndex);
+    }
+  };
 
   const actionForm = addToCart.bind(
     null,
@@ -103,6 +116,16 @@ export default function ProductInfo({ product, variants }: ProductProp) {
 
   return (
     <div className="grid gap-3 h-fit max-md:mt-4 max-md:px-2 md:py-2 md:pl-2">
+      {/* mobile only — slideshow sits above info on small screens */}
+      <div className="md:hidden">
+        <ProductImage
+          images={images}
+          productName={product.name}
+          activeIndex={activeImageIndex}
+          onIndexChange={onImageIndexChange}
+        />
+      </div>
+
       <div className="flex flex-col gap-2">
         <h1 className="font-bold tracking-wide text-3xl uppercase">
           {product.name}
@@ -124,7 +147,6 @@ export default function ProductInfo({ product, variants }: ProductProp) {
       </div>
 
       <form className="grid gap-3">
-        {/* SizeContainer now receives uniqueSizes derived from variants */}
         <SizeContainer
           guide={product.guide}
           sizes={uniqueSizes}
@@ -132,11 +154,10 @@ export default function ProductInfo({ product, variants }: ProductProp) {
           selectedSize={selectedSize}
         />
 
-        {/* only render colors for SIZE_COLOR products */}
         {isSizeColor && (
           <ColorContainer
             colors={uniqueColors}
-            setSelectedColor={setSelectedColor}
+            setSelectedColor={handleColorSelect}
             selectedColor={selectedColor}
           />
         )}

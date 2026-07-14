@@ -5,7 +5,7 @@ import { Variant } from "@/prisma/app/generated/prisma/client";
 interface ColorTypes {
   colors: Variant[];
   selectedColor: string;
-  setSelectedColor: React.Dispatch<React.SetStateAction<string>>;
+  setSelectedColor: (color: string) => void; // ← changed from Dispatch<SetStateAction<string>>
 }
 
 export default function ColorContainer({
