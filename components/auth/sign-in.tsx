@@ -30,8 +30,9 @@ function Field({
   );
 }
 
-export default function SignIn() {
-  const [state, action, isPending] = useActionState(signInWithCredentials, {});
+export default function SignIn({ callbackUrl = "/products" }: { callbackUrl?: string }) {
+  const signInWithCallback = signInWithCredentials.bind(null, callbackUrl);
+  const [state, action, isPending] = useActionState(signInWithCallback, {});
   const [showPassword, setShowPassword] = useState(false);
 
   return (

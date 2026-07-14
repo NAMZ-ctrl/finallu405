@@ -36,6 +36,7 @@ export type SignUpActionState =
 
 // sign in with user credentials
 export async function signInWithCredentials(
+  callbackUrl: string,
   prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
@@ -49,7 +50,7 @@ export async function signInWithCredentials(
     await signIn("credentials", {
       email: user.data.email,
       password: user.data.password,
-      redirectTo: "/products",
+      redirectTo: callbackUrl || "/products",
     });
     return { success: true, message: "Signed in Successfully" };
   } catch (error) {
@@ -59,12 +60,14 @@ export async function signInWithCredentials(
   }
 }
 
+
 export async function signOutUser() {
   await signOut();
 }
 
 // sign up user
 export async function signUpUser(
+  callbackUrl: string,
   prevState: SignUpActionState,
   formData: FormData,
 ) {
@@ -98,6 +101,7 @@ export async function signUpUser(
     await signIn("credentials", {
       email: newUser.data.email,
       password: plainPassword,
+      redirectTo: callbackUrl || "/products",
     });
 
     return { success: true, message: "Account created successfully" };

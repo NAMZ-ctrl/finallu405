@@ -14,7 +14,12 @@ import { useEffect, useMemo, useState } from "react";
 import { updateUserAddress } from "@/actions/user.action";
 import { State, City } from "country-state-city";
 import { useRouter } from "next/navigation";
-import { usePaystackPayment } from "react-paystack";
+import dynamic from "next/dynamic";
+
+const PaystackButton = dynamic(
+  () => import("@/components/checkout/paystack-button"),
+  { ssr: false },
+);
 
 type ShippingAddress = z.infer<typeof ShippingAddressSchema>;
 const NG = "NG";
@@ -168,8 +173,23 @@ export default function ShippingAddressForm({
     },
   };
 
-  const initializePayment = usePaystackPayment(paystackConfig);
+  const handlePaymentSuccess = (transaction: { reference: string }) => {
+    if (!orderId) return;
+    verifyAndMarkOrderPaid(orderId, transaction.reference).then((res) => {
+      if (res.success) {
+        router.push(`/order/${orderId}`);
+      } else {
+        toast.error(res.message ?? "Payment verification failed");
+      }
+      setIsProcessing(false);
+    });
+  };
 
+  const handlePaymentClose = () => {
+    setIsProcessing(false);
+  };
+
+  // step 1: validate address + create the order, then reveal the real pay button
   const onSubmit: SubmitHandler<ShippingAddress> = async (data) => {
     setIsProcessing(true);
     try {
@@ -180,10 +200,10 @@ export default function ShippingAddressForm({
         return;
       }
 
-      // build FormData — include buy-now params if this is a buy-now checkout
       const formData = new FormData();
       if (searchParams?.source) formData.set("source", searchParams.source);
-      if (searchParams?.productId) formData.set("productId", searchParams.productId);
+      if (searchParams?.productId)
+        formData.set("productId", searchParams.productId);
       if (searchParams?.qty) formData.set("qty", searchParams.qty);
       if (searchParams?.size) formData.set("size", searchParams.size);
       if (searchParams?.color) formData.set("color", searchParams.color);
@@ -196,28 +216,9 @@ export default function ShippingAddressForm({
       }
 
       setOrderId(orderRes.orderId);
-
-      // small delay so paystackConfig re-renders with the new reference
-      setTimeout(() => {
-        initializePayment({
-          onSuccess: (transaction: { reference: string }) => {
-            verifyAndMarkOrderPaid(
-              orderRes.orderId,
-              transaction.reference,
-            ).then((res) => {
-              if (res.success) {
-                router.push(`/order/${orderRes.orderId}`);
-              } else {
-                toast.error(res.message ?? "Payment verification failed");
-              }
-              setIsProcessing(false);
-            });
-          },
-          onClose: () => {
-            setIsProcessing(false);
-          },
-        });
-      }, 100);
+      setIsProcessing(false);
+      // Paystack button now renders below — user clicks it directly,
+      // keeping the popup inside a real user gesture.
     } catch (err) {
       console.error("checkout error:", err);
       setIsProcessing(false);
@@ -233,7 +234,8 @@ export default function ShippingAddressForm({
       <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
         <Info className="size-4 mt-0.5 shrink-0" />
         <span>
-          We currently only deliver within Nigeria. Other countries are coming soon.
+          We currently only deliver within Nigeria. Other countries are coming
+          soon.
         </span>
       </div>
 
@@ -449,17 +451,37 @@ export default function ShippingAddressForm({
         </div>
       </section>
 
-      <Button
-        type="submit"
-        className="w-full h-11 bg-black text-white hover:bg-neutral-800"
-        disabled={isProcessing}
-      >
-        {isProcessing ? (
-          <Loader className="size-4 animate-spin" />
-        ) : (
-          "Pay Now"
-        )}
-      </Button>
+      {/* step 1 button: validates address + creates order */}
+      {!orderId && (
+        <Button
+          type="submit"
+          className="w-full h-11 bg-black text-white hover:bg-neutral-800"
+          disabled={isProcessing}
+        >
+          {isProcessing ? (
+            <Loader className="size-4 animate-spin" />
+          ) : (
+            "Pay Now"
+          )}
+        </Button>
+      )}
+
+      {/* step 2 button: real Paystack popup, only shown once order exists */}
+      {orderId && (
+        <PaystackButton
+          config={paystackConfig}
+          onSuccess={handlePaymentSuccess}
+          onClose={handlePaymentClose}
+          disabled={isProcessing}
+          className="w-full h-11 flex items-center justify-center rounded-md bg-black text-white hover:bg-neutral-800 text-sm font-medium disabled:opacity-60"
+        >
+          {isProcessing ? (
+            <Loader className="size-4 animate-spin" />
+          ) : (
+            "Complete Payment"
+          )}
+        </PaystackButton>
+      )}
     </form>
   );
 }

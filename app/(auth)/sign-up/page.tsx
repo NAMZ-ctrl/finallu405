@@ -9,9 +9,16 @@ import { auth } from "@/auth";
 
 export const metadata: Metadata = { title: "Sign Up" };
 
-export default async function SignUpPage() {
+export default async function SignUpPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ callbackUrl?: string }>;
+}) {
+  const { callbackUrl } = await searchParams;
+  const destination = callbackUrl ?? "/products";
+
   const session = await auth();
-  if (session) redirect("/products");
+  if (session) redirect(destination);
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 bg-muted/30">
@@ -43,7 +50,7 @@ export default async function SignUpPage() {
             Fill in your details to get started
           </p>
 
-          <SignUp />
+          <SignUp callbackUrl={destination} />
 
           <p className="text-xs text-center text-muted-foreground mt-6">
             Already have an account?{" "}

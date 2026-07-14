@@ -30,12 +30,12 @@ function Field({
   );
 }
 
-export default function SignUp() {
-  const [state, action, isPending] = useActionState(signUpUser, {} as SignUpActionState);
+export default function SignUp({ callbackUrl = "/products" }: { callbackUrl?: string }) {
+  const signUpWithCallback = signUpUser.bind(null, callbackUrl);
+  const [state, action, isPending] = useActionState(signUpWithCallback, {} as SignUpActionState);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
-  // ← narrow once at the top, use throughout
   const errors = "errors" in state ? state.errors : undefined;
   const message = "message" in state ? state.message : undefined;
   const success = "success" in state ? state.success : undefined;

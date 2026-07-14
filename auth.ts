@@ -96,9 +96,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return token;
     },
 
-    // cookie-creation logic removed from here — it now lives in addToCart,
-    // the one place that's actually allowed to set cookies safely.
-    authorized({ request }: any) {
+    // FIX: destructure `auth` from the callback params (NextAuth injects a
+    // request-scoped auth check here) instead of relying on the outer
+    // imported `auth` export, which is a function reference and is always
+    // truthy — meaning `!auth` was always false and this never blocked
+    // unauthenticated users from protected routes.
+    authorized({ request, auth }: any) {
       const protectedPaths = [
         /\/checkout/,
         /\/admin/,

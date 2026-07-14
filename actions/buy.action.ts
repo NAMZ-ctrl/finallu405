@@ -5,6 +5,7 @@ import { instantBuySchema } from "@/libs/validators";
 import { prisma } from "@/db/db";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 
 export async function buyNow(
   productID: string,
@@ -17,11 +18,28 @@ export async function buyNow(
   prevState: any,
   formData: FormData,
 ): Promise<any> {
-  try {
-    const session = await auth();
-    const userID = session?.user?.id;
-    if (!userID) throw new Error("User not authenticated");
+  const session = await auth();
+  const userID = session?.user?.id;
 
+  // build the buy-now checkout URL up front — this is where we want
+  // the user to land, whether they're already signed in or not
+  const userProductDataPreAuth = Object.fromEntries(formData);
+  const qtyPreAuth = String(userProductDataPreAuth.qty ?? 1);
+
+  const checkoutParams = new URLSearchParams({
+    source: "buynow",
+    productId: productID,
+    qty: qtyPreAuth,
+    size,
+    color,
+  });
+  const checkoutUrl = `/checkout?${checkoutParams.toString()}`;
+
+  if (!userID) {
+    redirect(`/sign-in?callbackUrl=${encodeURIComponent(checkoutUrl)}`);
+  }
+
+  try {
     const userProductData = Object.fromEntries(formData);
 
     const item = instantBuySchema.safeParse({
@@ -43,16 +61,14 @@ export async function buyNow(
       return { success: false, errors: firstError };
     }
 
-    // re-verify against DB — never trust price/stock from client params
     const product = await prisma.product.findUnique({ where: { id: productID } });
     if (!product) return { success: false, errors: "Product not found" };
 
-    // stock now lives on Variant — look up by slug + size + color
     const variant = await prisma.variant.findFirst({
       where: {
         product_id: product.slug,
         size,
-        color: color || null, // null for SIZE_ONLY products
+        color: color || null,
       },
     });
 
@@ -65,15 +81,7 @@ export async function buyNow(
 
     revalidatePath(`/products/${slug}`);
 
-    const params = new URLSearchParams({
-      source: "buynow",
-      productId: productID,
-      qty: String(qty),
-      size,
-      color,
-    });
-
-    return { success: true, redirectTo: `/checkout?${params.toString()}` };
+    return { success: true, redirectTo: checkoutUrl };
   } catch (err) {
     console.error("error in buy now action", err);
     return { success: false, errors: "Something went wrong. Please try again." };
