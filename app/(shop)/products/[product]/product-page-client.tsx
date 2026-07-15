@@ -15,9 +15,9 @@ export default function ProductPageClient({ product, variants }: Props) {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
   return (
-    <section className="grid md:grid-cols-[1fr_0.6fr] gap-8 lg:gap-12 px-4 md:px-8 lg:px-12 py-6 min-h-screen">
-      {/* desktop slideshow — hidden on mobile since ProductInfo renders it there */}
-      <div className="hidden md:block">
+    <section className="grid md:grid-cols-[1fr_0.6fr] gap-8 lg:gap-12 items-start">
+      {/* image column — no horizontal padding so it can reach the screen edge */}
+      <div className="hidden md:block self-start">
         <ProductImage
           images={product.images}
           productName={product.name}
@@ -26,13 +26,16 @@ export default function ProductPageClient({ product, variants }: Props) {
         />
       </div>
 
-      <ProductInfo
-        product={product}
-        variants={variants}
-        images={product.images}
-        activeImageIndex={activeImageIndex}
-        onImageIndexChange={setActiveImageIndex}
-      />
+      {/* description column keeps its own padding */}
+      <div className="px-4 md:pr-8 lg:pr-12 md:py-6">
+        <ProductInfo
+          product={product}
+          variants={variants}
+          images={product.images}
+          activeImageIndex={activeImageIndex}
+          onImageIndexChange={setActiveImageIndex}
+        />
+      </div>
     </section>
   );
 }

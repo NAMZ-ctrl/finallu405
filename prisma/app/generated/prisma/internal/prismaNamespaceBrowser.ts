@@ -193,6 +193,7 @@ export const OrderScalarFieldEnum = {
   paidAt: 'paidAt',
   isDelivered: 'isDelivered',
   deliveredAt: 'deliveredAt',
+  status: 'status',
   createdAt: 'createdAt'
 } as const
 

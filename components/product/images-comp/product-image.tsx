@@ -40,8 +40,14 @@ export default function ProductImage({
     setIsPaused(true);
   };
 
-  const handlePrev = () => { prev(); setIsPaused(true); };
-  const handleNext = () => { next(); setIsPaused(true); };
+  const handlePrev = () => {
+    prev();
+    setIsPaused(true);
+  };
+  const handleNext = () => {
+    next();
+    setIsPaused(true);
+  };
 
   useEffect(() => {
     if (images.length <= 1 || isPaused) return;
@@ -67,30 +73,8 @@ export default function ProductImage({
   return (
     <div className="w-full">
       {/* Desktop */}
-      <div className="hidden md:flex gap-3 sticky top-4">
-        <div className="flex flex-col gap-2 w-18">
-          {images.map((image, index) => (
-            <button
-              key={index}
-              onClick={() => setActiveIndex(index)}
-              className={`relative w-16 h-16 rounded-lg overflow-hidden border transition-all duration-150 shrink-0
-                ${activeIndex === index
-                  ? "border-foreground ring-1 ring-foreground"
-                  : "border-border hover:border-foreground/40"
-                }`}
-            >
-              <Image
-                src={image}
-                alt={`${productName} ${index + 1}`}
-                fill
-                className="object-cover"
-                sizes="64px"
-              />
-            </button>
-          ))}
-        </div>
-
-        <div className="relative flex-1 aspect-square rounded-2xl overflow-hidden bg-muted">
+      <div className="hidden md:flex md:flex-col gap-3 sticky top-4">
+        <div className="relative w-full aspect-[4/5] md:h-[calc(100vh-2rem)] md:max-h-[850px] rounded-2xl overflow-hidden bg-muted">
           <Image
             src={images[activeIndex]}
             alt={productName}
@@ -102,6 +86,29 @@ export default function ProductImage({
           <span className="absolute bottom-3 right-3 text-xs text-muted-foreground bg-background/80 backdrop-blur-sm border border-border rounded-full px-2.5 py-1">
             {activeIndex + 1} / {images.length}
           </span>
+        </div>
+
+        <div className="flex gap-2">
+          {images.map((image, index) => (
+            <button
+              key={index}
+              onClick={() => setActiveIndex(index)}
+              className={`relative w-16 h-16 rounded-lg overflow-hidden border transition-all duration-150 shrink-0
+                ${
+                  activeIndex === index
+                    ? "border-foreground ring-1 ring-foreground"
+                    : "border-border hover:border-foreground/40"
+                }`}
+            >
+              <Image
+                src={image}
+                alt={`${productName} ${index + 1}`}
+                fill
+                className="object-cover"
+                sizes="64px"
+              />
+            </button>
+          ))}
         </div>
       </div>
 
@@ -158,9 +165,10 @@ export default function ProductImage({
                 onClick={() => goTo(index)}
                 aria-label={`Go to image ${index + 1}`}
                 className={`rounded-full transition-all duration-200
-                  ${activeIndex === index
-                    ? "w-4 h-1.5 bg-foreground"
-                    : "w-1.5 h-1.5 bg-border hover:bg-foreground/40"
+                  ${
+                    activeIndex === index
+                      ? "w-4 h-1.5 bg-foreground"
+                      : "w-1.5 h-1.5 bg-border hover:bg-foreground/40"
                   }`}
               />
             ))}

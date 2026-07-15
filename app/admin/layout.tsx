@@ -2,8 +2,11 @@ import AdminSidebar from "@/components/admin/admin-sidebar";
 import AdminTopbar from "@/components/admin/admin-topbar";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
+import { requireAdmin } from "@/libs/auth-guard"
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  await requireAdmin();
+  
   const session = await auth();
 
   if (!session?.user || session.user.role !== "admin") {

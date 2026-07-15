@@ -12,6 +12,14 @@ enum ProductType {
   SIZE_ONLY   // sizes only, no colors
 }
 
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  DELIVERED
+  CANCELLED
+}
+
+
 model Product {
   id          String      @id @default(uuid())
   slug        String      @unique
@@ -129,6 +137,7 @@ model Order {
   paidAt          DateTime?
   isDelivered     Boolean     @default(false)
   deliveredAt     DateTime?
+  status          OrderStatus @default(PENDING)
   createdAt       DateTime    @default(now()) @db.Timestamp(6)
   user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   orderItems      OrderItem[]
