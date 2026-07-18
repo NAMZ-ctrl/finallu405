@@ -74,7 +74,7 @@ export default function ProductImage({
     <div className="w-full">
       {/* Desktop */}
       <div className="hidden md:flex md:flex-col gap-3 sticky top-4">
-        <div className="relative w-full aspect-[4/5] md:h-[calc(100vh-2rem)] md:max-h-[850px] rounded-2xl overflow-hidden bg-muted">
+        <div className="relative w-full aspect-4/5 md:h-[calc(100vh-2rem)] md:max-h-[850px] rounded-2xl overflow-hidden bg-muted">
           <Image
             src={images[activeIndex]}
             alt={productName}
