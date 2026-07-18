@@ -46,7 +46,7 @@ export default function CheckoutClient({
   const totalPrice = round2(
     initialCart.itemsPrice + shippingPrice + initialCart.taxPrice,
   );
-
+  console.log("totalprice is ", totalPrice)
   return (
     <>
       <div className="px-6 md:px-12 lg:px-20 py-10 border-r border-border">

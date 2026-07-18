@@ -181,7 +181,7 @@ export default function CartTable({ cart }: CartProps) {
                 <span>Shipping</span>
                 <span className="text-foreground font-medium">
                   {Number(cart.shippingPrice) === 0
-                    ? <span className="text-green-600">Free</span>
+                    ? <span className="">NaN</span>
                     : formatCurrency(Number(cart.shippingPrice))}
                 </span>
               </div>

@@ -72,7 +72,7 @@ export default function UserButton({ session }: { session: Session | null }) {
         </div>
 
         <Link
-          href="/orders"
+          href="/user/orders"
           onClick={() => setOpen(false)}
           className="flex items-center gap-2.5 px-3.5 py-2.5 text-sm hover:bg-muted transition-colors duration-200"
         >

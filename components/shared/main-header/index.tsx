@@ -6,7 +6,7 @@ import Nav from "@/components/header/nav";
 import Image from "next/image";
 import UserButton from "@/components/user-button";
 import MobileMenu from "@/components/header/mobile-menu";
-import UserNav from "@/app/user/user-nav";
+import UserNav from "@/app/(shop)/user/user-nav";
 import CartIcon from "@/components/shared/cart-icon";
 import { auth } from "@/auth";
 import { getMyCart } from "@/actions/cart.action";

@@ -76,6 +76,14 @@ export default function OrderSummary({ cart, isCalculatingShipping }: OrderSumma
             )}
           </span>
         </div>
+        {cart.taxPrice > 0 && (
+          <div className="flex justify-between text-sm text-muted-foreground">
+            <span>Tax</span>
+            <span className="text-foreground font-medium">
+              {formatCurrency(Number(cart.taxPrice))}
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="border-t border-border mt-4 pt-4 flex justify-between items-baseline">

@@ -124,6 +124,14 @@ export const paymentResultSchema = z.object({
   pricePaid: z.string(),
 });
 
+export const NewDropSchema = z.object({
+  dropName: z.string().min(2, "Drop name is required"),
+  dropDescription: z.string().min(10, "Description should be at least 10 characters"),
+  imageUrl: z.string().url("Must be a valid image URL"),
+  shopUrl: z.string().url("Must be a valid shop URL"),
+});
+
+export type NewDropInput = z.infer<typeof NewDropSchema>;
 export type PaymentResultSchema = z.infer<typeof paymentResultSchema>;
 export type SignInInput = z.infer<typeof signInFormSchema>;
 export type SignUpInput = z.infer<typeof SignUpSchema>;

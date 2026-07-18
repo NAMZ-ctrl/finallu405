@@ -9,6 +9,7 @@ import { insertOrderSchema } from "@/libs/validators";
 import { prisma } from "@/db/db";
 import { Prisma } from "@/prisma/app/generated/prisma/client";
 import { revalidatePath } from "next/cache";
+import { sendPurchaseReceipt } from "@/emails";
 
 const PAGE_SIZE = 10;
 type SalesDataType = {
@@ -251,7 +252,7 @@ export async function verifyAndMarkOrderPaid(
         }
       }
     });
-
+    await sendPurchaseReceipt({orderId})
     return { success: true };
   } catch (error) {
     console.error("verifyAndMarkOrderPaid error:", error);

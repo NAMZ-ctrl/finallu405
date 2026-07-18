@@ -1,11 +1,11 @@
-// app/user/orders/page.tsx
+// app/(shop)/user/orders/page.tsx
 import { Metadata } from "next";
 import { getMyOrders } from "@/actions/order.action";
 import { formatCurrency, formatId } from "@/libs/helper";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Check, X } from "lucide-react";
+import { Check, X, Package } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -33,40 +33,45 @@ export default async function OrdersPage({ searchParams }: OrderPageProps) {
   });
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold mb-6">Orders</h1>
+    <div className="w-full min-w-0">
+      <h1 className="text-2xl font-bold tracking-tight mb-1">Orders</h1>
+      <p className="text-sm text-muted-foreground mb-6">
+        Track and review your past purchases.
+      </p>
+
       {!orders || orders.length === 0 ? (
-        <div className="py-10">
-          <p className="text-sm text-muted-foreground mb-3">
+        <div className="flex flex-col items-center justify-center gap-3 py-20 text-center border border-dashed border-border rounded-xl">
+          <Package className="size-8 text-muted-foreground" />
+          <p className="text-sm text-muted-foreground">
             You haven't placed any orders yet.
           </p>
           <Link
             href="/collections/all-products"
-            className="text-sm underline underline-offset-4 hover:opacity-70 transition-opacity"
+            className="text-sm font-medium underline underline-offset-4 hover:opacity-70 transition-opacity"
           >
             Start shopping
           </Link>
         </div>
       ) : (
-        <div className="rounded-lg border border-border">
-          <Table>
+        <div className="w-full min-w-0 rounded-xl border border-border overflow-x-auto">
+          <Table className="min-w-max">
             <TableHeader>
-              <TableRow>
-                <TableHead>ID</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Total</TableHead>
-                <TableHead>Paid</TableHead>
-                <TableHead>Delivered</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">ID</TableHead>
+                <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">Date</TableHead>
+                <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">Total</TableHead>
+                <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">Paid</TableHead>
+                <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">Delivered</TableHead>
+                <TableHead className="text-right text-xs uppercase tracking-wide text-muted-foreground">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {orders.map((order) => (
-                <TableRow key={order.id}>
-                  <TableCell className="font-mono text-xs text-muted-foreground">
+                <TableRow key={order.id} className="hover:bg-muted/40 transition-colors">
+                  <TableCell className="font-mono text-xs text-muted-foreground whitespace-nowrap">
                     {formatId(order.id)}
                   </TableCell>
-                  <TableCell className="text-sm">
+                  <TableCell className="text-sm whitespace-nowrap">
                     {new Date(order.createdAt).toLocaleString(undefined, {
                       month: "short",
                       day: "numeric",
@@ -75,30 +80,30 @@ export default async function OrdersPage({ searchParams }: OrderPageProps) {
                       minute: "2-digit",
                     })}
                   </TableCell>
-                  <TableCell className="text-sm font-medium">
+                  <TableCell className="text-sm font-semibold whitespace-nowrap">
                     {formatCurrency(Number(order.totalPrice))}
                   </TableCell>
                   <TableCell>
                     {order.isPaid ? (
-                      <Badge className="bg-green-500/15 text-green-600 hover:bg-green-500/15">
-                        <Check className="size-3 mr-1" />
+                      <Badge className="bg-green-500/15 text-green-600 hover:bg-green-500/15 gap-1">
+                        <Check className="size-3" />
                         Paid
                       </Badge>
                     ) : (
-                      <Badge className="bg-destructive/15 text-destructive hover:bg-destructive/15">
-                        <X className="size-3 mr-1" />
+                      <Badge className="bg-destructive/10 text-destructive hover:bg-destructive/10 gap-1">
+                        <X className="size-3" />
                         Not paid
                       </Badge>
                     )}
                   </TableCell>
                   <TableCell>
                     {order.isDelivered ? (
-                      <Badge className="bg-green-500/15 text-green-600 hover:bg-green-500/15">
-                        <Check className="size-3 mr-1" />
+                      <Badge className="bg-green-500/15 text-green-600 hover:bg-green-500/15 gap-1">
+                        <Check className="size-3" />
                         Delivered
                       </Badge>
                     ) : (
-                      <Badge className="bg-muted text-muted-foreground hover:bg-muted">
+                      <Badge variant="secondary" className="text-muted-foreground">
                         Pending
                       </Badge>
                     )}

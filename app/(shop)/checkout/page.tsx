@@ -23,7 +23,7 @@ export default async function CheckOutPage({ searchParams }: CheckoutPageProps) 
 
   const params = await searchParams;
   const checkoutData = await getCheckoutData(userId, params);
-
+  console.log("checkout data", checkoutData)
   if (!checkoutData || checkoutData.items.length === 0) redirect("/cart");
 
   return (

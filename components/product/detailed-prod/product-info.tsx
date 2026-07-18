@@ -25,6 +25,8 @@ interface ProductProp {
   onImageIndexChange: (index: number) => void;
 }
 
+const LOW_STOCK_THRESHOLD = 5;
+
 export default function ProductInfo({
   product,
   variants,
@@ -54,6 +56,9 @@ export default function ProductInfo({
   );
   const availableStock = selectedVariant ? Number(selectedVariant.quantity) : undefined;
 
+  const isLowStock =
+    availableStock !== undefined && availableStock > 0 && availableStock <= LOW_STOCK_THRESHOLD;
+
   const canAddToCart = isSizeColor
     ? !!selectedSize && !!selectedColor && availableStock !== undefined && availableStock > 0 && qty <= availableStock
     : !!selectedSize && availableStock !== undefined && availableStock > 0 && qty <= availableStock;
@@ -62,7 +67,6 @@ export default function ProductInfo({
     setQty(1);
   }, [selectedSize, selectedColor]);
 
-  // when a color is selected, jump the slideshow to the image tagged to that color
   const handleColorSelect = (color: string) => {
     setSelectedColor(color);
     const colorVariant = uniqueColors.find((v) => v.color === color);
@@ -116,7 +120,6 @@ export default function ProductInfo({
 
   return (
     <div className="grid gap-3 h-fit max-md:mt-4 max-md:px-2 md:py-2 md:pl-2">
-      {/* mobile only — slideshow sits above info on small screens */}
       <div className="md:hidden">
         <ProductImage
           images={images}
@@ -143,6 +146,12 @@ export default function ProductInfo({
           <div className="font-medium text-xl">
             ₦{Number(product.price).toLocaleString()}
           </div>
+        )}
+
+        {isLowStock && (
+          <p className="text-sm font-medium text-destructive">
+            Only {availableStock} left in stock — order soon
+          </p>
         )}
       </div>
 

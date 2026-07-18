@@ -26,7 +26,8 @@ const calcPrice = (items: Cart[]) => {
     items.reduce((acc, item) => acc + Number(item.price) * Number(item.qty), 0),
   );
   const shippingPrice = round2(itemsPrice > 100 ? 0 : 100);
-  const taxPrice = round2(0.15 * itemsPrice);
+  const calculatedPrice = round2(0.01 * itemsPrice)
+  const taxPrice = calculatedPrice < 300 ? calculatedPrice : round2(300);
   const totalPrice = round2(itemsPrice + shippingPrice + taxPrice);
 
   return {

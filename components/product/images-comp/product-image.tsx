@@ -88,7 +88,7 @@ export default function ProductImage({
           </span>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex gap-2 self-center">
           {images.map((image, index) => (
             <button
               key={index}

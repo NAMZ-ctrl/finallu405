@@ -1,0 +1,106 @@
+// emails/purchase-receipt.tsx
+import {
+  Html,
+  Head,
+  Body,
+  Container,
+  Section,
+  Text,
+  Row,
+  Column,
+  Hr,
+  Preview,
+} from "@react-email/components";
+
+interface OrderItemForEmail {
+  name: string;
+  qty: number;
+  price: number;
+  size: string;
+  color: string | null;
+}
+
+interface PurchaseReceiptEmailProps {
+  orderId: string;
+  customerName: string;
+  items: OrderItemForEmail[];
+  itemsPrice: number;
+  shippingPrice: number;
+  taxPrice: number;
+  totalPrice: number;
+  createdAt: Date;
+}
+
+function money(n: number) {
+  return `₦${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+export default function PurchaseReceiptEmail({
+  orderId,
+  customerName,
+  items,
+  itemsPrice,
+  shippingPrice,
+  taxPrice,
+  totalPrice,
+  createdAt,
+}: PurchaseReceiptEmailProps) {
+  return (
+    <Html>
+      <Head />
+      <Preview>Your 405 order receipt — #{orderId.slice(0, 8).toUpperCase()}</Preview>
+      <Body style={{ backgroundColor: "#f4f4f5", fontFamily: "Helvetica, Arial, sans-serif" }}>
+        <Container style={{ backgroundColor: "#ffffff", padding: "32px", borderRadius: "12px", maxWidth: "480px" }}>
+          <Text style={{ fontSize: "20px", fontWeight: "bold", letterSpacing: "2px" }}>405</Text>
+          <Text style={{ fontSize: "16px", color: "#111" }}>
+            Thanks for your order, {customerName}!
+          </Text>
+          <Text style={{ fontSize: "13px", color: "#666" }}>
+            Order #{orderId.slice(0, 8).toUpperCase()} · {new Date(createdAt).toLocaleDateString()}
+          </Text>
+
+          <Hr style={{ margin: "20px 0", borderColor: "#eee" }} />
+
+          {items.map((item, i) => (
+            <Row key={i} style={{ marginBottom: "12px" }}>
+              <Column>
+                <Text style={{ margin: 0, fontSize: "14px", fontWeight: 500 }}>{item.name}</Text>
+                <Text style={{ margin: 0, fontSize: "12px", color: "#888" }}>
+                  Size {item.size}{item.color ? ` · ${item.color}` : ""} · Qty {item.qty}
+                </Text>
+              </Column>
+              <Column align="right">
+                <Text style={{ margin: 0, fontSize: "14px" }}>{money(item.price * item.qty)}</Text>
+              </Column>
+            </Row>
+          ))}
+
+          <Hr style={{ margin: "20px 0", borderColor: "#eee" }} />
+
+          <Row>
+            <Column><Text style={{ fontSize: "13px", color: "#666" }}>Subtotal</Text></Column>
+            <Column align="right"><Text style={{ fontSize: "13px" }}>{money(itemsPrice)}</Text></Column>
+          </Row>
+          <Row>
+            <Column><Text style={{ fontSize: "13px", color: "#666" }}>Shipping</Text></Column>
+            <Column align="right"><Text style={{ fontSize: "13px" }}>{money(shippingPrice)}</Text></Column>
+          </Row>
+          <Row>
+            <Column><Text style={{ fontSize: "13px", color: "#666" }}>Tax</Text></Column>
+            <Column align="right"><Text style={{ fontSize: "13px" }}>{money(taxPrice)}</Text></Column>
+          </Row>
+          <Row style={{ marginTop: "8px" }}>
+            <Column><Text style={{ fontSize: "15px", fontWeight: "bold" }}>Total</Text></Column>
+            <Column align="right"><Text style={{ fontSize: "15px", fontWeight: "bold" }}>{money(totalPrice)}</Text></Column>
+          </Row>
+
+          <Hr style={{ margin: "24px 0", borderColor: "#eee" }} />
+
+          <Text style={{ fontSize: "12px", color: "#999", textAlign: "center" }}>
+            Questions about your order? Reply to this email and we'll help you out.
+          </Text>
+        </Container>
+      </Body>
+    </Html>
+  );
+}
