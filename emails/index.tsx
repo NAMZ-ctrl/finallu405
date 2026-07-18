@@ -79,19 +79,31 @@ interface SendNewDropParams {
 export async function sendNewDropAnnouncement(params: SendNewDropParams) {
   const users = await prisma.user.findMany({
     select: { email: true },
-    where: { email: { not: undefined } },
   });
 
   if (users.length === 0) {
     return { success: false, message: "No users to notify" };
   }
 
+  // filter out obviously fake/placeholder addresses so one bad seed/test
+  // account doesn't fail an entire batch
+  const FAKE_DOMAINS = ["example.com", "test.com", "fake.com", "email.com"];
+  const validEmails = users
+    .map((u) => u.email)
+    .filter((email) => {
+      const domain = email.split("@")[1]?.toLowerCase();
+      return domain && !FAKE_DOMAINS.includes(domain);
+    });
+
+  if (validEmails.length === 0) {
+    return { success: false, message: "No valid users to notify" };
+  }
+
   const emailHtml = await render(<NewDropEmail {...params} />);
 
-  const emails = users.map((u) => u.email);
   const chunks: string[][] = [];
-  for (let i = 0; i < emails.length; i += BATCH_SIZE) {
-    chunks.push(emails.slice(i, i + BATCH_SIZE));
+  for (let i = 0; i < validEmails.length; i += BATCH_SIZE) {
+    chunks.push(validEmails.slice(i, i + BATCH_SIZE));
   }
 
   let sentCount = 0;
@@ -105,7 +117,7 @@ export async function sendNewDropAnnouncement(params: SendNewDropParams) {
           from: `${APP_NAME} <${SENDER_EMAIL}>`,
           to: email,
           subject: `${params.dropName} just landed`,
-          react: emailHtml, // JSX instead of NewDropEmail(params)
+          react: emailHtml,
         })),
       );
 
