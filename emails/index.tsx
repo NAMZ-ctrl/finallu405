@@ -93,8 +93,6 @@ export async function sendNewDropAnnouncement(params: SendNewDropParams) {
     return { success: false, message: "No valid subscribers to notify" };
   }
 
-  const emailHtml = await render(<NewDropEmail {...params} />);
-
   const chunks: string[][] = [];
   for (let i = 0; i < validEmails.length; i += BATCH_SIZE) {
     chunks.push(validEmails.slice(i, i + BATCH_SIZE));
@@ -109,9 +107,9 @@ export async function sendNewDropAnnouncement(params: SendNewDropParams) {
       const { error } = await resend.batch.send(
         chunk.map((email) => ({
           from: `${APP_NAME} <${SENDER_EMAIL}>`,
-          to: email,
+          to: [email],
           subject: `${params.dropName} just landed`,
-          react: emailHtml,
+          react: <NewDropEmail {...params} />,
         })),
       );
 
@@ -135,7 +133,6 @@ export async function sendNewDropAnnouncement(params: SendNewDropParams) {
         : `Sent to ${sentCount} subscribers, ${failedChunks.length} batch(es) failed`,
   };
 }
-
 // actions/email/index.ts — add this alongside your existing exports
 
 
