@@ -26,7 +26,8 @@ import {
 } from "recharts";
 import { ShoppingCart, RefreshCcw, Truck, CheckCircle2 } from "lucide-react";
 import { TableHeader, TableRow, TableBody, TableCell, Table, TableHead } from "../ui/table";
-import Link from "next/link"
+import Link from "next/link";
+
 interface SummaryData {
   todayOrders: number;
   yesterdayOrders: number;
@@ -40,18 +41,8 @@ interface SummaryData {
   weeklySales: { label: string; total: number }[];
   monthlySales: { label: string; total: number }[];
   bestSelling: { name: string; qty: number }[];
-}
-
-const PIE_COLORS = ["#4ade80", "#3b82f6", "#f97316", "#818cf8"];
-
-function money(n: number) {
-  return `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-interface SummaryData {
-  // ...existing fields...
   recentOrders: {
     id: string;
-    customerName: string;
     customerEmail: string;
     totalPrice: number;
     isPaid: boolean;
@@ -61,9 +52,16 @@ interface SummaryData {
   }[];
 }
 
+const PIE_COLORS = ["#4ade80", "#3b82f6", "#f97316", "#818cf8"];
+
+function money(n: number) {
+  return `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
 function formatInvoiceNo(id: string) {
   return `#${id.slice(0, 8).toUpperCase()}`;
 }
+
 const STATUS_STYLES: Record<string, string> = {
   PENDING: "bg-yellow-500/15 text-yellow-600 border-yellow-500/30",
   PROCESSING: "bg-blue-500/15 text-blue-600 border-blue-500/30",
@@ -268,7 +266,7 @@ export default function OverviewClient({ summary }: { summary: SummaryData }) {
               <TableRow>
                 <TableHead>Invoice No</TableHead>
                 <TableHead>Order Time</TableHead>
-                <TableHead>Customer Name</TableHead>
+                <TableHead>Customer Email</TableHead>
                 <TableHead>Amount</TableHead>
                 <TableHead>Status</TableHead>
               </TableRow>
@@ -295,12 +293,7 @@ export default function OverviewClient({ summary }: { summary: SummaryData }) {
                         timeStyle: "short",
                       })}
                     </TableCell>
-                    <TableCell>
-                      <div className="font-medium">{order.customerName}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {order.customerEmail}
-                      </div>
-                    </TableCell>
+                    <TableCell className="text-sm">{order.customerEmail}</TableCell>
                     <TableCell>{money(order.totalPrice)}</TableCell>
                     <TableCell>
                       <Badge

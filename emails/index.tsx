@@ -4,6 +4,7 @@ import { SENDER_EMAIL, APP_NAME } from "@/libs/constants";
 import { prisma } from "@/db/db";
 import PurchaseReceiptEmail from "@/emails/purchase-receipt";
 import NewDropEmail from "./new-drop";
+import NewsletterWelcomeEmail from "@/emails/newsletter-welcome";
 import {render} from "@react-email/render"
 
 const resend = new Resend(process.env.RESEND_API_KEY as string);
@@ -16,10 +17,7 @@ const BATCH_SIZE = 100; // Resend's batch send limit per call
 export const sendPurchaseReceipt = async ({ orderId }: { orderId: string }) => {
   const order = await prisma.order.findUnique({
     where: { id: orderId },
-    include: {
-      user: { select: { name: true, email: true } },
-      orderItems: true,
-    },
+    include: { orderItems: true },
   });
 
   if (!order) {
@@ -28,30 +26,29 @@ export const sendPurchaseReceipt = async ({ orderId }: { orderId: string }) => {
   }
 
   try {
-  const { error } = await resend.emails.send({
-    from: `${APP_NAME} <${SENDER_EMAIL}>`,
-    to: order.user.email,
-    subject: `Your ${APP_NAME} order receipt`,
-    react: (
-      <PurchaseReceiptEmail
-        orderId={order.id}
-        customerName={order.user.name}
-        items={order.orderItems.map((item) => ({
-          name: item.name,
-          qty: item.qty,
-          price: Number(item.price),
-          size: item.size,
-          color: item.color,
-        }))}
-        itemsPrice={Number(order.itemsPrice)}
-        shippingPrice={Number(order.shippingPrice)}
-        taxPrice={Number(order.taxPrice)}
-        totalPrice={Number(order.totalPrice)}
-        createdAt={order.createdAt}
-      />
-    ),
-  });
-
+    const { error } = await resend.emails.send({
+      from: `${APP_NAME} <${SENDER_EMAIL}>`,
+      to: order.guestEmail,
+      subject: `Your ${APP_NAME} order receipt`,
+      react: (
+        <PurchaseReceiptEmail
+          orderId={order.id}
+          accessToken={order.accessToken}
+          items={order.orderItems.map((item) => ({
+            name: item.name,
+            qty: item.qty,
+            price: Number(item.price),
+            size: item.size,
+            color: item.color,
+          }))}
+          itemsPrice={Number(order.itemsPrice)}
+          shippingPrice={Number(order.shippingPrice)}
+          taxPrice={Number(order.taxPrice)}
+          totalPrice={Number(order.totalPrice)}
+          createdAt={order.createdAt}
+        />
+      ),
+    });
 
     if (error) {
       console.error("sendPurchaseReceipt Resend error:", error);
@@ -64,7 +61,6 @@ export const sendPurchaseReceipt = async ({ orderId }: { orderId: string }) => {
     return { success: false, message: "Failed to send receipt email" };
   }
 };
-
 // ─────────────────────────────────────────
 // New Drop Announcement
 // ─────────────────────────────────────────
@@ -77,26 +73,24 @@ interface SendNewDropParams {
 }
 
 export async function sendNewDropAnnouncement(params: SendNewDropParams) {
-  const users = await prisma.user.findMany({
+  const subscribers = await prisma.subscriber.findMany({
     select: { email: true },
   });
 
-  if (users.length === 0) {
-    return { success: false, message: "No users to notify" };
+  if (subscribers.length === 0) {
+    return { success: false, message: "No subscribers to notify" };
   }
 
-  // filter out obviously fake/placeholder addresses so one bad seed/test
-  // account doesn't fail an entire batch
   const FAKE_DOMAINS = ["example.com", "test.com", "fake.com", "email.com"];
-  const validEmails = users
-    .map((u) => u.email)
+  const validEmails = subscribers
+    .map((s) => s.email)
     .filter((email) => {
       const domain = email.split("@")[1]?.toLowerCase();
       return domain && !FAKE_DOMAINS.includes(domain);
     });
 
   if (validEmails.length === 0) {
-    return { success: false, message: "No valid users to notify" };
+    return { success: false, message: "No valid subscribers to notify" };
   }
 
   const emailHtml = await render(<NewDropEmail {...params} />);
@@ -137,7 +131,35 @@ export async function sendNewDropAnnouncement(params: SendNewDropParams) {
     success: failedChunks.length === 0,
     message:
       failedChunks.length === 0
-        ? `Sent to ${sentCount} users`
-        : `Sent to ${sentCount} users, ${failedChunks.length} batch(es) failed`,
+        ? `Sent to ${sentCount} subscribers`
+        : `Sent to ${sentCount} subscribers, ${failedChunks.length} batch(es) failed`,
   };
+}
+
+// actions/email/index.ts — add this alongside your existing exports
+
+
+export async function sendNewsletterWelcome({ email }: { email: string }) {
+  try {
+    const { error } = await resend.emails.send({
+      from: `${APP_NAME} <${SENDER_EMAIL}>`,
+      to: email,
+      subject: "Welcome to the familia 🖤",
+      react: (
+        <NewsletterWelcomeEmail
+          shopUrl={`${process.env.NEXT_PUBLIC_APP_URL}/collections/all-products`}
+        />
+      ),
+    });
+
+    if (error) {
+      console.error("sendNewsletterWelcome Resend error:", error);
+      return { success: false };
+    }
+
+    return { success: true };
+  } catch (err) {
+    console.error("sendNewsletterWelcome error:", err);
+    return { success: false };
+  }
 }

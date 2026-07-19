@@ -1,4 +1,3 @@
-import { auth } from "@/auth";
 import { getCheckoutData } from "@/libs/checkout";
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -17,21 +16,14 @@ interface CheckoutPageProps {
 }
 
 export default async function CheckOutPage({ searchParams }: CheckoutPageProps) {
-  const session = await auth();
-  const userId = session?.user?.id;
-  if (!userId) redirect("/login?callbackUrl=/shipping-address");
-
   const params = await searchParams;
-  const checkoutData = await getCheckoutData(userId, params);
-  console.log("checkout data", checkoutData)
+  const checkoutData = await getCheckoutData(params);
+
   if (!checkoutData || checkoutData.items.length === 0) redirect("/cart");
 
   return (
     <div className="min-h-screen grid md:grid-cols-[1fr_420px] lg:grid-cols-[1fr_480px]">
-      <CheckoutClient
-        initialCart={checkoutData}
-        searchParams={params}
-      />
+      <CheckoutClient initialCart={checkoutData} searchParams={params} />
     </div>
   );
 }

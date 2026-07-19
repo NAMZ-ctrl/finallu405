@@ -10,9 +10,8 @@ import {
   InsertCartError,
   insertCartSchema,
 } from "@/libs/validators";
-import { auth } from "@/auth";
 import { prisma } from "@/db/db";
-import { round2 } from "@/libs/helper";
+import { round2, normalizeColor } from "@/libs/helper";
 import { revalidatePath } from "next/cache";
 
 interface PrevState {
@@ -26,7 +25,7 @@ const calcPrice = (items: Cart[]) => {
     items.reduce((acc, item) => acc + Number(item.price) * Number(item.qty), 0),
   );
   const shippingPrice = round2(itemsPrice > 100 ? 0 : 100);
-  const calculatedPrice = round2(0.01 * itemsPrice)
+  const calculatedPrice = round2(0.01 * itemsPrice);
   const taxPrice = calculatedPrice < 300 ? calculatedPrice : round2(300);
   const totalPrice = round2(itemsPrice + shippingPrice + taxPrice);
 
@@ -67,10 +66,6 @@ export async function addToCart(
 ): Promise<PrevState> {
   try {
     const sessionCartId = await getOrCreateCartSessionId();
-
-    const session = await auth();
-    const userId = session?.user?.id ? (session.user.id as string) : undefined;
-
     const cart = await getMyCart();
 
     const userProductData = Object.fromEntries(formData);
@@ -82,7 +77,7 @@ export async function addToCart(
       image,
       price,
       size,
-      color,
+      color: normalizeColor(color), // "" -> null, so it matches SIZE_ONLY variant rows
     });
 
     if (!item.success) {
@@ -99,22 +94,19 @@ export async function addToCart(
     });
     if (!product) throw new Error("Product not found");
 
-    // single variant lookup used for both new and existing item paths
     const variant = await prisma.variant.findFirst({
       where: {
         product_id: item.data.slug,
         size: item.data.size,
-        color: item.data.color ?? null, // null for SIZE_ONLY products
+        color: normalizeColor(item.data.color),
       },
     });
     if (!variant) throw new Error("Variant not found");
 
     if (!cart) {
-      // no cart exists yet — validate and create one
       if (variant.quantity < 1) throw new Error("Not enough stock");
 
       const newCart = insertCartSchema.safeParse({
-        userId,
         items: [item.data],
         sessionCartId,
         ...calcPrice([item.data]),
@@ -128,28 +120,25 @@ export async function addToCart(
       await prisma.cart.create({ data: newCart.data! });
       revalidatePath(`products/${product.slug}`);
       return { success: true, message: `${product.name} added to cart` };
-
     } else {
       const existItem = (cart.items as Cart[]).find(
         (x) =>
           x.productId === item.data.productId &&
           x.size === item.data.size &&
-          x.color === item.data.color,
+          normalizeColor(x.color) === normalizeColor(item.data.color),
       );
 
       if (existItem) {
-        // item already in cart — check we have enough stock for qty + 1
         if (variant.quantity < existItem.qty + item.data.qty) {
           throw new Error("Not enough stock");
         }
         (cart.items as Cart[]).find(
           (x) =>
             x.productId === item.data.productId &&
-            x.color === item.data.color &&
+            normalizeColor(x.color) === normalizeColor(item.data.color) &&
             x.size === item.data.size,
         )!.qty = existItem.qty + item.data.qty;
       } else {
-        // new item — just needs at least 1 in stock
         if (variant.quantity < 1) throw new Error("Not enough stock");
         cart.items.push(item.data);
       }
@@ -183,17 +172,18 @@ export async function increaseQty(
     const cart = await getMyCart();
     if (!cart) throw new Error("Cart not found");
 
+    const normalizedColor = normalizeColor(color);
+
     const existItem = (cart.items as Cart[]).find(
-      (x) => x.productId === productId && x.size === size && x.color === color,
+      (x) => x.productId === productId && x.size === size && normalizeColor(x.color) === normalizedColor,
     );
     if (!existItem) throw new Error("Item not found in cart");
 
-    // swapped from prisma.size.findFirst to prisma.variant.findFirst
     const variant = await prisma.variant.findFirst({
       where: {
         product_id: existItem.slug,
         size,
-        color: color ?? null, // null for SIZE_ONLY products
+        color: normalizedColor,
       },
     });
 
@@ -202,7 +192,7 @@ export async function increaseQty(
     }
 
     (cart.items as Cart[]).find(
-      (x) => x.productId === productId && x.size === size && x.color === color,
+      (x) => x.productId === productId && x.size === size && normalizeColor(x.color) === normalizedColor,
     )!.qty = Number(existItem.qty) + 1;
 
     await prisma.cart.update({
@@ -225,12 +215,7 @@ export async function getMyCart() {
   const sessionCartId = (await cookies()).get("sessionCartId")?.value;
   if (!sessionCartId) return undefined;
 
-  const session = await auth();
-  const userId = session?.user?.id ? (session.user.id as string) : undefined;
-
-  const cart = await prisma.cart.findFirst({
-    where: userId ? { userId } : { sessionCartId },
-  });
+  const cart = await prisma.cart.findFirst({ where: { sessionCartId } });
   if (!cart) return undefined;
 
   return {
@@ -255,18 +240,20 @@ export async function removeItemFromCart(
     const cart = await getMyCart();
     if (!cart) throw new Error("Cart not found");
 
+    const normalizedColor = normalizeColor(color);
+
     const exist = (cart.items as Cart[]).find(
-      (x) => x.productId === productId && x.color === color && x.size === size,
+      (x) => x.productId === productId && normalizeColor(x.color) === normalizedColor && x.size === size,
     );
     if (!exist) throw new Error("Item not found");
 
     if (Number(exist.qty) === 1) {
       cart.items = (cart.items as Cart[]).filter(
-        (x) => x.productId !== productId || x.color !== color || x.size !== size,
+        (x) => x.productId !== productId || normalizeColor(x.color) !== normalizedColor || x.size !== size,
       );
     } else {
       (cart.items as Cart[]).find(
-        (x) => x.productId === productId && x.color === color && x.size === size,
+        (x) => x.productId === productId && normalizeColor(x.color) === normalizedColor && x.size === size,
       )!.qty = Number(exist.qty) - 1;
     }
 

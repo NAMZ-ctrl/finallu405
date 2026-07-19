@@ -9,9 +9,6 @@ export const metadata: Metadata = {
 
 export default async function AdminOverviewPage(){
     await requireAdmin()
-    const session = await auth();
-    if (session?.user.role !== "admin") throw new Error("user not authorized");
-
     const summary = await getOrderSummary();
     console.log(summary);
     return (

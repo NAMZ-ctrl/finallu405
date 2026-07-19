@@ -28,7 +28,6 @@ type OrderStatus = "PENDING" | "PROCESSING" | "DELIVERED" | "CANCELLED";
 
 interface OrderRow {
   id: string;
-  customerName: string;
   customerEmail: string;
   totalPrice: number;
   isPaid: boolean;
@@ -56,7 +55,6 @@ function money(n: number) {
 }
 
 function formatInvoiceNo(id: string) {
-  // short, readable invoice number from the order uuid
   return `#${id.slice(0, 8).toUpperCase()}`;
 }
 
@@ -84,7 +82,7 @@ export default function OrdersClient({
   };
 
   const handleStatusFilter = (value: string) => {
-    updateQuery({ status: value, page: "1" }); // reset to page 1 on filter change
+    updateQuery({ status: value, page: "1" });
   };
 
   const handlePageChange = (newPage: number) => {
@@ -140,7 +138,7 @@ export default function OrdersClient({
             <TableRow>
               <TableHead>Invoice No</TableHead>
               <TableHead>Order Time</TableHead>
-              <TableHead>Customer Name</TableHead>
+              <TableHead>Customer Email</TableHead>
               <TableHead>Method</TableHead>
               <TableHead>Amount</TableHead>
               <TableHead>Status</TableHead>
@@ -150,7 +148,10 @@ export default function OrdersClient({
           <TableBody>
             {orders.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
+                <TableCell
+                  colSpan={7}
+                  className="text-center text-muted-foreground py-8"
+                >
                   No orders found
                 </TableCell>
               </TableRow>
@@ -166,10 +167,7 @@ export default function OrdersClient({
                       timeStyle: "short",
                     })}
                   </TableCell>
-                  <TableCell>
-                    <div className="font-medium">{order.customerName}</div>
-                    <div className="text-xs text-muted-foreground">{order.customerEmail}</div>
-                  </TableCell>
+                  <TableCell className="text-sm">{order.customerEmail}</TableCell>
                   <TableCell>
                     <Badge variant={order.isPaid ? "default" : "secondary"}>
                       {order.isPaid ? "Paystack" : "Unpaid"}
@@ -179,10 +177,14 @@ export default function OrdersClient({
                   <TableCell>
                     <Select
                       value={order.status}
-                      onValueChange={(v) => handleStatusChange(order.id, v as OrderStatus)}
+                      onValueChange={(v) =>
+                        handleStatusChange(order.id, v as OrderStatus)
+                      }
                       disabled={isPending}
                     >
-                      <SelectTrigger className={`w-32 h-8 text-xs ${STATUS_STYLES[order.status]}`}>
+                      <SelectTrigger
+                        className={`w-32 h-8 text-xs ${STATUS_STYLES[order.status]}`}
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>

@@ -60,6 +60,8 @@ export const ModelName = {
   Cart: 'Cart',
   Order: 'Order',
   OrderItem: 'OrderItem',
+  PasswordResetToken: 'PasswordResetToken',
+  Subscriber: 'Subscriber',
   ShippingRate: 'ShippingRate',
   LagosAreaZone: 'LagosAreaZone'
 } as const
@@ -182,6 +184,8 @@ export type CartScalarFieldEnum = (typeof CartScalarFieldEnum)[keyof typeof Cart
 export const OrderScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
+  guestEmail: 'guestEmail',
+  accessToken: 'accessToken',
   shippingAddress: 'shippingAddress',
   paymentMethod: 'paymentMethod',
   paymentResult: 'paymentResult',
@@ -213,6 +217,26 @@ export const OrderItemScalarFieldEnum = {
 } as const
 
 export type OrderItemScalarFieldEnum = (typeof OrderItemScalarFieldEnum)[keyof typeof OrderItemScalarFieldEnum]
+
+
+export const PasswordResetTokenScalarFieldEnum = {
+  id: 'id',
+  email: 'email',
+  token: 'token',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt'
+} as const
+
+export type PasswordResetTokenScalarFieldEnum = (typeof PasswordResetTokenScalarFieldEnum)[keyof typeof PasswordResetTokenScalarFieldEnum]
+
+
+export const SubscriberScalarFieldEnum = {
+  id: 'id',
+  email: 'email',
+  subscribedAt: 'subscribedAt'
+} as const
+
+export type SubscriberScalarFieldEnum = (typeof SubscriberScalarFieldEnum)[keyof typeof SubscriberScalarFieldEnum]
 
 
 export const ShippingRateScalarFieldEnum = {

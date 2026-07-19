@@ -274,11 +274,11 @@ export type CartOrderByWithRelationInput = {
 
 export type CartWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  sessionCartId?: string
   AND?: Prisma.CartWhereInput | Prisma.CartWhereInput[]
   OR?: Prisma.CartWhereInput[]
   NOT?: Prisma.CartWhereInput | Prisma.CartWhereInput[]
   userId?: Prisma.StringNullableFilter<"Cart"> | string | null
-  sessionCartId?: Prisma.StringFilter<"Cart"> | string
   items?: Prisma.JsonNullableListFilter<"Cart">
   itemsPrice?: Prisma.DecimalFilter<"Cart"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPrice?: Prisma.DecimalFilter<"Cart"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -286,7 +286,7 @@ export type CartWhereUniqueInput = Prisma.AtLeast<{
   taxPrice?: Prisma.DecimalFilter<"Cart"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   createdAt?: Prisma.DateTimeFilter<"Cart"> | Date | string
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
-}, "id">
+}, "id" | "sessionCartId">
 
 export type CartOrderByWithAggregationInput = {
   id?: Prisma.SortOrder

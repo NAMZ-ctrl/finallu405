@@ -6,12 +6,10 @@ import { z } from "zod";
 import { verifyAndMarkOrderPaid, createOrder } from "@/actions/order.action";
 import { ShippingAddressSchema, NIGERIAN_STATES } from "@/libs/validators";
 import { toast } from "sonner";
-import { useTransition } from "react";
 import { SubmitHandler } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { CircleHelp, Info, ShieldCheck, Loader } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { updateUserAddress } from "@/actions/user.action";
 import { State, City } from "country-state-city";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -117,9 +115,9 @@ export default function ShippingAddressForm({
 }: ShippingAddressFormProps) {
   const router = useRouter();
   const [orderId, setOrderId] = useState<string | null>(null);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
   const publicKey = process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY || "";
   const [isProcessing, setIsProcessing] = useState(false);
-  const [isPending, startTransition] = useTransition();
 
   const form = useForm<ShippingAddress>({
     resolver: zodResolver(ShippingAddressSchema),
@@ -177,7 +175,8 @@ export default function ShippingAddressForm({
     if (!orderId) return;
     verifyAndMarkOrderPaid(orderId, transaction.reference).then((res) => {
       if (res.success) {
-        router.push(`/order/${orderId}`);
+        // accessToken lets the guest view this order with no login required
+        router.push(`/order/${orderId}?token=${accessToken}`);
       } else {
         toast.error(res.message ?? "Payment verification failed");
       }
@@ -189,26 +188,12 @@ export default function ShippingAddressForm({
     setIsProcessing(false);
   };
 
-  // step 1: validate address + create the order, then reveal the real pay button
+  // step 1: validate address + create the order (guest — no account, no persisted address)
   const onSubmit: SubmitHandler<ShippingAddress> = async (data) => {
     setIsProcessing(true);
     try {
-      const addressRes = await updateUserAddress(data);
-      if (!addressRes.success) {
-        console.log("error", addressRes);
-        setIsProcessing(false);
-        return;
-      }
+      const orderRes = await createOrder(data, searchParams);
 
-      const formData = new FormData();
-      if (searchParams?.source) formData.set("source", searchParams.source);
-      if (searchParams?.productId)
-        formData.set("productId", searchParams.productId);
-      if (searchParams?.qty) formData.set("qty", searchParams.qty);
-      if (searchParams?.size) formData.set("size", searchParams.size);
-      if (searchParams?.color) formData.set("color", searchParams.color);
-
-      const orderRes = await createOrder(formData);
       if (!orderRes.success || !orderRes.orderId) {
         toast.error(orderRes.message ?? "Could not create order");
         setIsProcessing(false);
@@ -216,6 +201,7 @@ export default function ShippingAddressForm({
       }
 
       setOrderId(orderRes.orderId);
+      setAccessToken(orderRes.accessToken ?? null);
       setIsProcessing(false);
       // Paystack button now renders below — user clicks it directly,
       // keeping the popup inside a real user gesture.
@@ -259,6 +245,9 @@ export default function ShippingAddressForm({
             </Field>
           )}
         />
+        <p className="text-xs text-muted-foreground px-1">
+          We'll send your order confirmation and tracking link here.
+        </p>
       </section>
 
       {/* Delivery */}
@@ -419,14 +408,6 @@ export default function ShippingAddressForm({
             </Field>
           )}
         />
-
-        <label className="flex items-center gap-2.5 cursor-pointer">
-          <input
-            type="checkbox"
-            className="w-4 h-4 rounded accent-foreground cursor-pointer"
-          />
-          <span className="text-sm">Save this information for next time</span>
-        </label>
       </section>
 
       {/* Payment */}
@@ -451,7 +432,7 @@ export default function ShippingAddressForm({
         </div>
       </section>
 
-      {/* step 1 button: validates address + creates order */}
+      {/* step 1 button: validates address + creates the order */}
       {!orderId && (
         <Button
           type="submit"

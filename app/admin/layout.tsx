@@ -5,15 +5,8 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/libs/auth-guard"
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  await requireAdmin();
-  
-  const session = await auth();
-
-  if (!session?.user || session.user.role !== "admin") {
-    redirect("/sign-in");
-  }
-
-  const initial = session.user.name?.charAt(0).toUpperCase() ?? "A";
+ 
+  const initial = "A";
 
   return (
     <div className="flex min-h-screen">

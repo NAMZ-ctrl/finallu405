@@ -10,6 +10,7 @@ import {
   Column,
   Hr,
   Preview,
+  Button,
 } from "@react-email/components";
 
 interface OrderItemForEmail {
@@ -22,7 +23,7 @@ interface OrderItemForEmail {
 
 interface PurchaseReceiptEmailProps {
   orderId: string;
-  customerName: string;
+  accessToken: string;
   items: OrderItemForEmail[];
   itemsPrice: number;
   shippingPrice: number;
@@ -37,7 +38,7 @@ function money(n: number) {
 
 export default function PurchaseReceiptEmail({
   orderId,
-  customerName,
+  accessToken,
   items,
   itemsPrice,
   shippingPrice,
@@ -45,6 +46,8 @@ export default function PurchaseReceiptEmail({
   totalPrice,
   createdAt,
 }: PurchaseReceiptEmailProps) {
+  const trackOrderUrl = `${process.env.NEXT_PUBLIC_APP_URL}/order/${orderId}?token=${accessToken}`;
+
   return (
     <Html>
       <Head />
@@ -53,7 +56,7 @@ export default function PurchaseReceiptEmail({
         <Container style={{ backgroundColor: "#ffffff", padding: "32px", borderRadius: "12px", maxWidth: "480px" }}>
           <Text style={{ fontSize: "20px", fontWeight: "bold", letterSpacing: "2px" }}>405</Text>
           <Text style={{ fontSize: "16px", color: "#111" }}>
-            Thanks for your order, {customerName}!
+            Thanks for your order!
           </Text>
           <Text style={{ fontSize: "13px", color: "#666" }}>
             Order #{orderId.slice(0, 8).toUpperCase()} · {new Date(createdAt).toLocaleDateString()}
@@ -93,6 +96,29 @@ export default function PurchaseReceiptEmail({
             <Column><Text style={{ fontSize: "15px", fontWeight: "bold" }}>Total</Text></Column>
             <Column align="right"><Text style={{ fontSize: "15px", fontWeight: "bold" }}>{money(totalPrice)}</Text></Column>
           </Row>
+
+          <Hr style={{ margin: "24px 0", borderColor: "#eee" }} />
+
+          <Section style={{ textAlign: "center" }}>
+            <Button
+              href={trackOrderUrl}
+              style={{
+                backgroundColor: "#111",
+                color: "#fff",
+                padding: "12px 24px",
+                borderRadius: "8px",
+                fontSize: "14px",
+                fontWeight: 600,
+                textDecoration: "none",
+              }}
+            >
+              Track your order
+            </Button>
+          </Section>
+
+          <Text style={{ fontSize: "11px", color: "#999", textAlign: "center", marginTop: "16px" }}>
+            Save this email — it's the only way to view your order status without an account.
+          </Text>
 
           <Hr style={{ margin: "24px 0", borderColor: "#eee" }} />
 

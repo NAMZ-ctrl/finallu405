@@ -86,3 +86,8 @@ export const formatDateTime = (dateString: Date) => {
     timeOnly: formattedTime,
   };
 };
+
+// libs/helper.ts — add this
+export function normalizeColor(color?: string | null): string | null {
+  return color && color.trim().length > 0 ? color : null;
+}

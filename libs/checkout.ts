@@ -2,8 +2,7 @@
 
 import { prisma } from "@/db/db";
 import { getMyCart } from "@/actions/cart.action";
-import { calcShipping } from "@/libs/shipping";
-import { round2 } from "@/libs/helper";
+import { round2, normalizeColor } from "@/libs/helper";
 import { Cart } from "@/libs/validators";
 
 interface CheckoutParams {
@@ -14,26 +13,25 @@ interface CheckoutParams {
   color?: string;
 }
 
-export async function getCheckoutData(userId: string, params: CheckoutParams) {
+const DEFAULT_SHIPPING_PLACEHOLDER = 10000; // interstate default, refined once the guest picks a state
+
+export async function getCheckoutData(params: CheckoutParams) {
   if (params.source === "buynow" && params.productId) {
     const qty = Number(params.qty ?? 1);
     const product = await prisma.product.findUnique({ where: { id: params.productId } });
     if (!product) return null;
 
-    // stock now lives on Variant — look up by slug + size + color
+    const normalizedColor = normalizeColor(params.color);
+
     const variant = params.size
       ? await prisma.variant.findFirst({
           where: {
             product_id: product.slug,
             size: params.size,
-            color: params.color ?? null, // null for SIZE_ONLY products
+            color: normalizedColor,
           },
         })
       : null;
-    
-      console.log("params", params);
-console.log("product slug", product?.slug);
-console.log("variant found", variant);
 
     if (params.size && (!variant || variant.quantity < qty)) return null;
 
@@ -43,19 +41,16 @@ console.log("variant found", variant);
       slug: product.slug,
       qty,
       size: params.size ?? "",
-      color: params.color ?? "",
+      color: normalizedColor,
       image: product.images[0],
       price: product.price,
     };
 
     const itemsPrice = round2(product.price * qty);
-
-    const user = await prisma.user.findUnique({ where: { id: userId } });
-    const address = user?.address as { state?: string; city?: string } | null;
-    const shippingPrice = address?.state
-      ? await calcShipping(address.state, address.city)
-      : 10000;
-
+    // no persisted address to look up anymore — shipping starts as a
+    // placeholder and gets recalculated live once the guest picks a state
+    // in ShippingAddressForm (see getLiveShippingPrice / CheckoutClient)
+    const shippingPrice = DEFAULT_SHIPPING_PLACEHOLDER;
     const totalPrice = round2(itemsPrice + shippingPrice);
 
     return {
@@ -67,7 +62,7 @@ console.log("variant found", variant);
     };
   }
 
-  // default: cart flow
+  // default: cart flow — sessionCartId-based, no auth needed
   const cart = await getMyCart();
   if (!cart) return null;
 
@@ -79,4 +74,3 @@ console.log("variant found", variant);
     totalPrice: cart.totalPrice,
   };
 }
-

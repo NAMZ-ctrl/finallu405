@@ -1,11 +1,10 @@
 "use server";
 
-import { auth } from "@/auth";
 import { instantBuySchema } from "@/libs/validators";
 import { prisma } from "@/db/db";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { normalizeColor } from "@/libs/helper";
 
 export async function buyNow(
   productID: string,
@@ -18,40 +17,19 @@ export async function buyNow(
   prevState: any,
   formData: FormData,
 ): Promise<any> {
-  const session = await auth();
-  const userID = session?.user?.id;
-
-  // build the buy-now checkout URL up front — this is where we want
-  // the user to land, whether they're already signed in or not
-  const userProductDataPreAuth = Object.fromEntries(formData);
-  const qtyPreAuth = String(userProductDataPreAuth.qty ?? 1);
-
-  const checkoutParams = new URLSearchParams({
-    source: "buynow",
-    productId: productID,
-    qty: qtyPreAuth,
-    size,
-    color,
-  });
-  const checkoutUrl = `/checkout?${checkoutParams.toString()}`;
-
-  if (!userID) {
-    redirect(`/sign-in?callbackUrl=${encodeURIComponent(checkoutUrl)}`);
-  }
-
   try {
     const userProductData = Object.fromEntries(formData);
+    const normalizedColor = normalizeColor(color);
 
     const item = instantBuySchema.safeParse({
       ...userProductData,
-      userID,
       productID,
       name,
       slug,
       image,
       price,
       size,
-      color,
+      color: normalizedColor,
     });
 
     if (!item.success) {
@@ -68,7 +46,7 @@ export async function buyNow(
       where: {
         product_id: product.slug,
         size,
-        color: color || null,
+        color: normalizedColor,
       },
     });
 
@@ -81,7 +59,15 @@ export async function buyNow(
 
     revalidatePath(`/products/${slug}`);
 
-    return { success: true, redirectTo: checkoutUrl };
+    const checkoutParams = new URLSearchParams({
+      source: "buynow",
+      productId: productID,
+      qty: String(qty),
+      size,
+      ...(normalizedColor ? { color: normalizedColor } : {}),
+    });
+
+    return { success: true, redirectTo: `/checkout?${checkoutParams.toString()}` };
   } catch (err) {
     console.error("error in buy now action", err);
     return { success: false, errors: "Something went wrong. Please try again." };

@@ -5,8 +5,8 @@ import { compareSync } from "bcrypt-ts-edge";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   pages: {
-    signIn: "/sign-in",
-    error: "/sign-in",
+    signIn: "/authorized/login", // shopper-facing sign-in no longer needed — this is now admin-only
+    error: "/authorized/login",
   },
   session: {
     strategy: "jwt",
@@ -67,8 +67,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           });
         }
 
+        // NOTE: this cart-merge logic no longer applies to regular shoppers
+        // (they never sign in), but is left intact in case an admin account
+        // ever ends up with an associated cart for testing purposes.
         if (trigger === "signIn" || trigger === "signUp") {
-          // fixed typo: was "sessionCaryId", now correctly reads "sessionCartId"
           const { cookies } = await import("next/headers");
           const cookiesObject = await cookies();
           const sessionCartId = cookiesObject.get("sessionCartId")?.value;
@@ -79,12 +81,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             });
 
             if (sessionCart) {
-              // delete the user's existing cart, if any
               await prisma.cart.deleteMany({
                 where: { userId: user.id },
               });
 
-              // assign the guest cart to the now-signed-in user
               await prisma.cart.update({
                 where: { id: sessionCart.id },
                 data: { userId: user.id },
@@ -96,18 +96,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return token;
     },
 
-    // FIX: destructure `auth` from the callback params (NextAuth injects a
-    // request-scoped auth check here) instead of relying on the outer
-    // imported `auth` export, which is a function reference and is always
-    // truthy — meaning `!auth` was always false and this never blocked
-    // unauthenticated users from protected routes.
+    // Only /admin needs a session now. Checkout, cart, and order tracking
+    // are all guest-accessible under the new model — order access is
+    // controlled separately via the accessToken on the order itself,
+    // not via NextAuth sessions.
     authorized({ request, auth }: any) {
-      const protectedPaths = [
-        /\/checkout/,
-        /\/admin/,
-        /\/user\/(.*)/,
-        /\/order\/(.*)/,
-      ];
+      const protectedPaths = [/\/admin/];
 
       const { pathname } = request.nextUrl;
 

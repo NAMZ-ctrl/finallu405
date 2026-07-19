@@ -10,12 +10,6 @@ export const sampleData = {
       password: hashSync("password", 10),
       role: "admin",
     },
-    {
-      name: "Nifemi",
-      email: "oadewoye.2200315@stu.cu.edu.ng",
-      password: hashSync("password", 10),
-      role: "user",
-    },
   ],
   products: [
     {

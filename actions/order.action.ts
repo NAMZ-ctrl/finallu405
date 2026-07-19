@@ -1,55 +1,27 @@
 "use server";
 
-import { auth } from "@/auth";
-import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { getCheckoutData } from "@/libs/checkout";
-import { GetUserById } from "./user.action";
-import { success, z } from "zod";
-import { insertOrderSchema } from "@/libs/validators";
+import { z } from "zod";
+import { insertOrderSchema, ShippingAddress } from "@/libs/validators";
 import { prisma } from "@/db/db";
 import { Prisma } from "@/prisma/app/generated/prisma/client";
 import { revalidatePath } from "next/cache";
 import { sendPurchaseReceipt } from "@/emails";
 
 const PAGE_SIZE = 10;
-type SalesDataType = {
-  month: string;
-  totalSales: number;
-}[];
 
-export async function createOrder(formData: FormData) {
+export async function createOrder(
+  shippingAddress: ShippingAddress,
+  buyNowParams?: {
+    source?: string;
+    productId?: string;
+    qty?: string;
+    size?: string;
+    color?: string;
+  },
+) {
   try {
-    const session = await auth();
-    if (!session) throw new Error("User not authenticated");
-
-    const userId = session.user.id as string;
-    if (!userId) throw new Error("User ID not found");
-
-    const user = await GetUserById(userId);
-    if (!user.address)
-      return {
-        success: false,
-        message: "Please add your shipping address",
-        redirectTo: "/shipping-address",
-      };
-
-    // read buy-now params from the hidden form fields if present
-    const source = formData.get("source") as string | null;
-    const productId = formData.get("productId") as string | null;
-    const qty = formData.get("qty") as string | null;
-    const size = formData.get("size") as string | null;
-    const color = formData.get("color") as string | null;
-
-    // getCheckoutData handles both flows:
-    // - buy-now: builds a single-item order from the URL params
-    // - cart:    reads the user's existing cart
-    const checkoutData = await getCheckoutData(userId, {
-      source: source ?? undefined,
-      productId: productId ?? undefined,
-      qty: qty ?? undefined,
-      size: size ?? undefined,
-      color: color ?? undefined,
-    });
+    const checkoutData = await getCheckoutData(buyNowParams ?? {});
 
     if (!checkoutData)
       return { success: false, message: "Could not load order data" };
@@ -62,8 +34,7 @@ export async function createOrder(formData: FormData) {
       };
 
     const orderObject = insertOrderSchema.safeParse({
-      userId: user.id,
-      shippingAddress: user.address,
+      shippingAddress,
       itemsPrice: checkoutData.itemsPrice,
       shippingPrice: checkoutData.shippingPrice,
       taxPrice: checkoutData.taxPrice,
@@ -79,7 +50,11 @@ export async function createOrder(formData: FormData) {
 
     const insertedOrderId = await prisma.$transaction(async (tx) => {
       const order = await tx.order.create({
-        data: orderObject.data,
+        data: {
+          ...orderObject.data,
+          guestEmail: shippingAddress.email,
+          shippingAddress: orderObject.data.shippingAddress as unknown as Prisma.InputJsonValue,
+        },
       });
 
       for (const item of checkoutData.items) {
@@ -102,14 +77,16 @@ export async function createOrder(formData: FormData) {
 
     if (!insertedOrderId) throw new Error("Failed to create order");
 
+    const order = await prisma.order.findUnique({ where: { id: insertedOrderId } });
+
     return {
       success: true,
       message: "Order created successfully",
       orderId: insertedOrderId,
-      redirectTo: `/order/${insertedOrderId}`,
+      accessToken: order?.accessToken,
+      redirectTo: `/order/${insertedOrderId}?token=${order?.accessToken}`,
     };
   } catch (error) {
-    if (isRedirectError(error)) throw error;
     console.error("createOrder error:", error);
     return {
       success: false,
@@ -118,30 +95,14 @@ export async function createOrder(formData: FormData) {
   }
 }
 
-export async function getMyOrders({
-  limit = PAGE_SIZE,
-  page,
-}: {
-  limit?: number;
-  page: number;
-}) {
-  const session = await auth();
-  if (!session) throw new Error("User not authorized");
-
-  const data = await prisma.order.findMany({
-    where: { userId: session?.user?.id! },
-    orderBy: { createdAt: "desc" },
-    take: limit,
-    skip: (page - 1) * limit,
+export async function getOrderByAccessToken(orderId: string, token: string) {
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    include: { orderItems: true },
   });
 
-  const dataCount = await prisma.order.count({
-    where: { userId: session?.user?.id },
-  });
-  return {
-    data,
-    totalPages: Math.ceil(dataCount / limit),
-  };
+  if (!order || order.accessToken !== token) return null;
+  return order;
 }
 
 export async function verifyAndMarkOrderPaid(
@@ -179,9 +140,6 @@ export async function verifyAndMarkOrderPaid(
       return { success: false, message: "Amount mismatch" };
     }
 
-    const session = await auth();
-    const userId = session?.user?.id;
-
     const orderItems = order.orderItems;
 
     await prisma.$transaction(async (tx) => {
@@ -189,17 +147,13 @@ export async function verifyAndMarkOrderPaid(
       if (!freshOrder || freshOrder.isPaid) return;
 
       for (const item of orderItems) {
-        // OrderItem only stores productId (uuid) — look up the product
-        // to get its slug, since Variant.product_id is keyed by slug
         const product = await tx.product.findUnique({
           where: { id: item.productId },
           select: { slug: true },
         });
 
         if (!product) {
-          throw new Error(
-            `Insufficient stock for ${item.name} (product not found)`,
-          );
+          throw new Error(`Insufficient stock for ${item.name} (product not found)`);
         }
 
         const variant = await tx.variant.findFirst({
@@ -236,8 +190,10 @@ export async function verifyAndMarkOrderPaid(
         },
       });
 
-      if (userId) {
-        const cart = await tx.cart.findFirst({ where: { userId } });
+      const { cookies } = await import("next/headers");
+      const sessionCartId = (await cookies()).get("sessionCartId")?.value;
+      if (sessionCartId) {
+        const cart = await tx.cart.findFirst({ where: { sessionCartId } });
         if (cart) {
           await tx.cart.update({
             where: { id: cart.id },
@@ -252,15 +208,14 @@ export async function verifyAndMarkOrderPaid(
         }
       }
     });
-    await sendPurchaseReceipt({orderId})
+
+    await sendPurchaseReceipt({ orderId });
+
     return { success: true };
   } catch (error) {
     console.error("verifyAndMarkOrderPaid error:", error);
 
-    if (
-      error instanceof Error &&
-      error.message.startsWith("Insufficient stock")
-    ) {
+    if (error instanceof Error && error.message.startsWith("Insufficient stock")) {
       console.error(
         `PAID BUT OUT OF STOCK — orderId: ${orderId}, reference: ${reference}, reason: ${error.message}`,
       );
@@ -277,11 +232,7 @@ export async function verifyAndMarkOrderPaid(
 
 export async function getOrderSummary() {
   const now = new Date();
-  const startOfToday = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate(),
-  );
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const startOfYesterday = new Date(startOfToday);
   startOfYesterday.setDate(startOfYesterday.getDate() - 1);
   const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -298,60 +249,33 @@ export async function getOrderSummary() {
     processingCount,
     deliveredCount,
   ] = await Promise.all([
-    prisma.order.aggregate({
-      _sum: { totalPrice: true },
-      where: { isPaid: true, createdAt: { gte: startOfToday } },
-    }),
-    prisma.order.aggregate({
-      _sum: { totalPrice: true },
-      where: {
-        isPaid: true,
-        createdAt: { gte: startOfYesterday, lt: startOfToday },
-      },
-    }),
-    prisma.order.aggregate({
-      _sum: { totalPrice: true },
-      where: { isPaid: true, createdAt: { gte: startOfThisMonth } },
-    }),
-    prisma.order.aggregate({
-      _sum: { totalPrice: true },
-      where: {
-        isPaid: true,
-        createdAt: { gte: startOfLastMonth, lt: startOfThisMonth },
-      },
-    }),
-    prisma.order.aggregate({
-      _sum: { totalPrice: true },
-      where: { isPaid: true },
-    }),
+    prisma.order.aggregate({ _sum: { totalPrice: true }, where: { isPaid: true, createdAt: { gte: startOfToday } } }),
+    prisma.order.aggregate({ _sum: { totalPrice: true }, where: { isPaid: true, createdAt: { gte: startOfYesterday, lt: startOfToday } } }),
+    prisma.order.aggregate({ _sum: { totalPrice: true }, where: { isPaid: true, createdAt: { gte: startOfThisMonth } } }),
+    prisma.order.aggregate({ _sum: { totalPrice: true }, where: { isPaid: true, createdAt: { gte: startOfLastMonth, lt: startOfThisMonth } } }),
+    prisma.order.aggregate({ _sum: { totalPrice: true }, where: { isPaid: true } }),
     prisma.order.count(),
     prisma.order.count({ where: { status: "PENDING" } }),
     prisma.order.count({ where: { status: "PROCESSING" } }),
     prisma.order.count({ where: { status: "DELIVERED" } }),
   ]);
 
-  // weekly sales — last 7 days, grouped by day
-  const weeklySalesRaw = await prisma.$queryRaw<
-    Array<{ day: string; totalSales: Prisma.Decimal }>
-  >`SELECT to_char("createdAt", 'Mon DD') as "day", sum("totalPrice") as "totalSales"
+  const weeklySalesRaw = await prisma.$queryRaw<Array<{ day: string; totalSales: Prisma.Decimal }>>`
+    SELECT to_char("createdAt", 'Mon DD') as "day", sum("totalPrice") as "totalSales"
     FROM "Order"
     WHERE "isPaid" = true AND "createdAt" >= NOW() - INTERVAL '7 days'
     GROUP BY to_char("createdAt", 'Mon DD'), date_trunc('day', "createdAt")
     ORDER BY date_trunc('day', "createdAt") ASC`;
 
-  // monthly sales — last 12 months, grouped by month
-  const monthlySalesRaw = await prisma.$queryRaw<
-    Array<{ month: string; totalSales: Prisma.Decimal }>
-  >`SELECT to_char("createdAt", 'MM/YY') as "month", sum("totalPrice") as "totalSales"
+  const monthlySalesRaw = await prisma.$queryRaw<Array<{ month: string; totalSales: Prisma.Decimal }>>`
+    SELECT to_char("createdAt", 'MM/YY') as "month", sum("totalPrice") as "totalSales"
     FROM "Order"
     WHERE "isPaid" = true AND "createdAt" >= NOW() - INTERVAL '12 months'
     GROUP BY to_char("createdAt", 'MM/YY'), date_trunc('month', "createdAt")
     ORDER BY date_trunc('month', "createdAt") ASC`;
 
-  // best selling products — top 4 by qty sold, only from paid orders
-  const bestSellingRaw = await prisma.$queryRaw<
-    Array<{ name: string; totalQty: bigint }>
-  >`SELECT oi."name" as "name", sum(oi."qty") as "totalQty"
+  const bestSellingRaw = await prisma.$queryRaw<Array<{ name: string; totalQty: bigint }>>`
+    SELECT oi."name" as "name", sum(oi."qty") as "totalQty"
     FROM "OrderItem" oi
     JOIN "Order" o ON o."id" = oi."orderId"
     WHERE o."isPaid" = true
@@ -362,16 +286,12 @@ export async function getOrderSummary() {
   const recentOrdersRaw = await prisma.order.findMany({
     orderBy: { createdAt: "desc" },
     take: 5,
-    include: {
-      user: { select: { name: true, email: true } },
-      orderItems: { select: { id: true } },
-    },
+    include: { orderItems: { select: { id: true } } },
   });
 
   const recentOrders = recentOrdersRaw.map((order) => ({
     id: order.id,
-    customerName: order.user.name,
-    customerEmail: order.user.email,
+    customerEmail: order.guestEmail,
     totalPrice: Number(order.totalPrice),
     isPaid: order.isPaid,
     status: order.status,
@@ -389,22 +309,12 @@ export async function getOrderSummary() {
     pendingCount,
     processingCount,
     deliveredCount,
-    weeklySales: weeklySalesRaw.map((r) => ({
-      label: r.day,
-      total: Number(r.totalSales),
-    })),
-    monthlySales: monthlySalesRaw.map((r) => ({
-      label: r.month,
-      total: Number(r.totalSales),
-    })),
-    bestSelling: bestSellingRaw.map((r) => ({
-      name: r.name,
-      qty: Number(r.totalQty),
-    })),
-    recentOrders
+    weeklySales: weeklySalesRaw.map((r) => ({ label: r.day, total: Number(r.totalSales) })),
+    monthlySales: monthlySalesRaw.map((r) => ({ label: r.month, total: Number(r.totalSales) })),
+    bestSelling: bestSellingRaw.map((r) => ({ name: r.name, qty: Number(r.totalQty) })),
+    recentOrders,
   };
 }
-
 
 export async function getAllOrders({
   limit = PAGE_SIZE,
@@ -423,18 +333,14 @@ export async function getAllOrders({
       orderBy: { createdAt: "desc" },
       take: limit,
       skip: (page - 1) * limit,
-      include: {
-        user: { select: { name: true, email: true } },
-        orderItems: { select: { id: true } }, // just for count, avoids pulling full item data
-      },
+      include: { orderItems: { select: { id: true } } },
     }),
     prisma.order.count({ where }),
   ]);
 
   const orders = data.map((order) => ({
     id: order.id,
-    customerName: order.user.name,
-    customerEmail: order.user.email,
+    customerEmail: order.guestEmail,
     totalPrice: Number(order.totalPrice),
     isPaid: order.isPaid,
     status: order.status,
@@ -448,13 +354,9 @@ export async function getAllOrders({
   };
 }
 
-// to delete order
 export async function deleteOrder(id: string) {
   try {
-    await prisma.order.delete({
-      where: { id },
-    });
-
+    await prisma.order.delete({ where: { id } });
     revalidatePath("/admin/orders");
     return { success: true, message: "Order deleted Successfully" };
   } catch (error) {

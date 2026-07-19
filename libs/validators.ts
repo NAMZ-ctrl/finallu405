@@ -28,21 +28,23 @@ export const updateProductSchema = insertProductSchema.extend({
 
 export type ProductInterface = z.infer<typeof insertProductSchema>;
 
+// Admin-only from here on. Shoppers never see this form — there is no
+// customer sign-in/sign-up anymore. Kept for the admin auth flow only.
 export const signInFormSchema = z.object({
   email: z.email("Invalid email address"),
   password: z.string().min(6, "Password must be at least 6 characters"),
 });
 
-// cart schema — color is now optional since SIZE_ONLY products have none
+// cart schema — color is optional/nullable since SIZE_ONLY products have none
 export const cartSchema = z.object({
   productId: z.string().min(1, "id is required"),
   name: z.string().min(1, "name is required"),
   slug: z.string().min(1, "slug is required"),
-  qty: z.coerce.number(),
+  qty: z.coerce.number().min(1, "quantity must be at least 1"),
   size: z.string().min(1, "size is required"),
   color: z.string().optional().nullable(),
   image: z.string().min(1, "Image is required"),
-  price: z.coerce.number(),
+  price: z.coerce.number().min(0, "price cannot be negative"),
 });
 
 export const insertCartSchema = z.object({
@@ -52,19 +54,21 @@ export const insertCartSchema = z.object({
   shippingPrice: z.coerce.number(),
   taxPrice: z.coerce.number(),
   sessionCartId: z.string().min(1, "session cart Id is required"),
+  // Never set by the shopper-facing cart flow. Only relevant if an admin
+  // test-order or legacy path attaches a cart to a User directly.
   userId: z.string().optional().nullable(),
 });
 
+// No userID anymore — buy-now is fully guest, same as regular checkout.
 export const instantBuySchema = z.object({
   productID: z.string().min(1, "id is required"),
   name: z.string().min(1, "name is required"),
   slug: z.string().min(1, "slug is required"),
-  qty: z.coerce.number(),
+  qty: z.coerce.number().min(1, "quantity must be at least 1"),
   size: z.string().min(1, "size is required"),
   color: z.string().optional().nullable(),
   image: z.string().min(1, "Image is required"),
-  price: z.coerce.number(),
-  userID: z.string().min(1, "user id is required"),
+  price: z.coerce.number().min(0, "price cannot be negative"),
 });
 
 export const NIGERIAN_STATES = [
@@ -75,6 +79,11 @@ export const NIGERIAN_STATES = [
   "Plateau", "Rivers", "Sokoto", "Taraba", "Yobe", "Zamfara", "FCT",
 ] as const;
 
+// email here is the single source of truth for the order's guestEmail —
+// createOrder reads shippingAddress.email and must explicitly copy it onto
+// the `guestEmail` column when building the Prisma create() payload, since
+// Order.guestEmail is a real required DB column that insertOrderSchema
+// deliberately does NOT produce (avoids two places email could diverge).
 export const ShippingAddressSchema = z.object({
   email: z.email("email is required"),
   country: z.literal("Nigeria", { message: "We currently only ship within Nigeria" }),
@@ -88,18 +97,9 @@ export const ShippingAddressSchema = z.object({
   phoneNumber: z.string().min(2, "must at least be two characters"),
 });
 
-export const SignUpSchema = z.object({
-  name: z.string().min(3, "Name must be at least 3 characters"),
-  email: z.email("email is not valid"),
-  password: z.string().min(3, "password must be at least 6 characters"),
-  confirmPassword: z.string().min(3, "password must be at least 6 characters"),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "password does not match",
-  path: ["confirmPassword"],
-});
-
+// insertOrderSchema no longer requires userId — orders are guest by default.
+// guestEmail is intentionally NOT a field here — see note above.
 export const insertOrderSchema = z.object({
-  userId: z.string().min(1, "user id is required"),
   itemsPrice: z.coerce.number(),
   totalPrice: z.coerce.number(),
   shippingPrice: z.coerce.number(),
@@ -107,6 +107,14 @@ export const insertOrderSchema = z.object({
   shippingAddress: ShippingAddressSchema,
   paymentMethod: z.string().min(1, "payment method is required"),
 });
+
+// The exact shape createOrder must pass to prisma.order.create — extends
+// the validated order data with the two DB-required fields the schema
+// itself doesn't produce (guestEmail derived from shippingAddress.email,
+// accessToken generated separately or left to the Prisma default).
+export type OrderCreateData = z.infer<typeof insertOrderSchema> & {
+  guestEmail: string;
+};
 
 export const insertOrderItemSchema = z.object({
   productId: z.string().min(1, "product id is required"),
@@ -134,8 +142,6 @@ export const NewDropSchema = z.object({
 export type NewDropInput = z.infer<typeof NewDropSchema>;
 export type PaymentResultSchema = z.infer<typeof paymentResultSchema>;
 export type SignInInput = z.infer<typeof signInFormSchema>;
-export type SignUpInput = z.infer<typeof SignUpSchema>;
-export type SignUpError = z.core.$ZodFlattenedError<SignUpInput>["fieldErrors"];
 export type ShippingAddress = z.infer<typeof ShippingAddressSchema>;
 export type SignInError = z.core.$ZodFlattenedError<SignInInput>["fieldErrors"];
 export type ShippingAddressError = z.core.$ZodFlattenedError<ShippingAddress>["fieldErrors"];
@@ -144,14 +150,16 @@ export type Cart = z.infer<typeof cartSchema>;
 export type CartError = z.core.$ZodFlattenedError<Cart>["fieldErrors"];
 export type InsertCartError = z.core.$ZodFlattenedError<InsertCart>["fieldErrors"];
 export type InsertItemOrder = z.infer<typeof insertOrderSchema>;
+
 export type Order = z.infer<typeof insertCartSchema> & {
   id: string;
+  guestEmail: string;
+  accessToken: string;
   createdAt: Date;
-  updatedAt: Date;
   paidAt: Date | null;
   isPaid: boolean;
   isDelivered: boolean;
-  DeliveredAt: Date | null;
+  deliveredAt: Date | null;
   orderItems: z.infer<typeof insertOrderItemSchema>[];
-  user: { email: string; name: string };
+  user?: { email: string; name: string } | null;
 };
