@@ -7,7 +7,8 @@ import { prisma } from "@/db/db";
 import { requireAdmin } from "@/libs/auth-guard";
 import { Prisma } from "@/prisma/app/generated/prisma/client";
 import { revalidatePath } from "next/cache";
-import { sendPurchaseReceipt } from "@/emails";
+import { sendPurchaseReceipt, sendNewOrderNotification } from "@/emails";
+
 
 const PAGE_SIZE = 10;
 
@@ -116,6 +117,7 @@ export async function getOrderById(orderId: string) {
 
   return order ?? null;
 }
+
 export async function verifyAndMarkOrderPaid(
   orderId: string,
   reference: string,
@@ -220,7 +222,14 @@ export async function verifyAndMarkOrderPaid(
       }
     });
 
+    // customer receipt is awaited — it's the guest's only link back to their
+    // order, so we want to know if it genuinely failed. Admin notification
+    // is fire-and-forget — it's a convenience alert, not something that
+    // should risk slowing down or failing the customer's checkout response.
     await sendPurchaseReceipt({ orderId });
+    sendNewOrderNotification({ orderId }).catch((err) =>
+      console.error("Failed to send new order notification:", err),
+    );
 
     return { success: true };
   } catch (error) {
@@ -240,7 +249,6 @@ export async function verifyAndMarkOrderPaid(
     return { success: false, message: "Something went wrong" };
   }
 }
-
 export async function getOrderSummary() {
   const now = new Date();
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());

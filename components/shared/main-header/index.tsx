@@ -52,13 +52,6 @@ export default async function Header() {
       </Link>
 
       <div className="flex items-center justify-end gap-3 sm:gap-5">
-        <Link
-          href="/track-order"
-          className="hidden sm:flex items-center gap-1.5 text-sm font-medium text-foreground/70 hover:text-foreground transition-colors"
-        >
-          <PackageSearch className="size-4" />
-          Track order
-        </Link>
         <CartIcon initialCount={initialCartCount} />
       </div>
     </header>
