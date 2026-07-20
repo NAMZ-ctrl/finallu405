@@ -7,7 +7,7 @@ import { prisma } from "@/db/db";
 import { requireAdmin } from "@/libs/auth-guard";
 import { Prisma } from "@/prisma/app/generated/prisma/client";
 import { revalidatePath } from "next/cache";
-import { sendPurchaseReceipt, sendNewOrderNotification } from "@/emails";
+import { sendPurchaseReceipt, sendNewOrderNotification } from "@/emails/index";
 
 
 const PAGE_SIZE = 10;

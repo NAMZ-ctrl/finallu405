@@ -5,7 +5,8 @@ import { prisma } from "@/db/db";
 import PurchaseReceiptEmail from "@/emails/purchase-receipt";
 import NewDropEmail from "./new-drop";
 import NewsletterWelcomeEmail from "@/emails/newsletter-welcome";
-import {render} from "@react-email/render"
+import NewOrderNotificationEmail from "./new-order-notification";
+
 
 const resend = new Resend(process.env.RESEND_API_KEY as string);
 const BATCH_SIZE = 100; // Resend's batch send limit per call
@@ -160,3 +161,62 @@ export async function sendNewsletterWelcome({ email }: { email: string }) {
     return { success: false };
   }
 }
+
+
+// add alongside your existing exports
+
+export const sendNewOrderNotification = async ({ orderId }: { orderId: string }) => {
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    include: { orderItems: true },
+  });
+
+  if (!order) {
+    console.error(`sendNewOrderNotification: order ${orderId} not found`);
+    return { success: false };
+  }
+
+  const shippingAddress = order.shippingAddress as {
+    firstName: string;
+    lastName: string;
+    address: string;
+    suite?: string;
+    city: string;
+    state: string;
+    phoneNumber: string;
+  };
+
+  try {
+    const { error } = await resend.emails.send({
+      from: `${APP_NAME} <${SENDER_EMAIL}>`,
+      to: process.env.STORE_OWNER_EMAIL as string,
+      subject: `New order — ${order.guestEmail}`,
+      react: (
+        <NewOrderNotificationEmail
+          orderId={order.id}
+          guestEmail={order.guestEmail}
+          items={order.orderItems.map((item) => ({
+            name: item.name,
+            qty: item.qty,
+            price: Number(item.price),
+            size: item.size,
+            color: item.color,
+          }))}
+          totalPrice={Number(order.totalPrice)}
+          shippingAddress={shippingAddress}
+          adminOrderUrl={`${process.env.NEXT_PUBLIC_APP_URL}/admin/orders`}
+        />
+      ),
+    });
+
+    if (error) {
+      console.error("sendNewOrderNotification Resend error:", error);
+      return { success: false };
+    }
+
+    return { success: true };
+  } catch (err) {
+    console.error("sendNewOrderNotification error:", err);
+    return { success: false };
+  }
+};
