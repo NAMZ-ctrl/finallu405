@@ -35,14 +35,15 @@ export default function SizeContainer({
       <fieldset className="flex flex-col gap-3">
         <legend className="font-bold">Size</legend>
         <div className="flex flex-wrap gap-2 mt-2">
-          {sizes.map((variant, index) => {
+          {sizes.map((variant) => {
+     
             const outOfStock = Number(variant.quantity) <= 0;
 
             return (
-              <div key={index}>
+              <div key={`${variant.color ?? "none"}-${variant.size}`}>
                 <input
                   type="radio"
-                  id={variant.size}
+                  id={`size-${variant.id}`}
                   name="size"
                   className="hidden"
                   value={variant.size}
@@ -51,7 +52,7 @@ export default function SizeContainer({
                   onChange={(e) => setSelectedSize(e.target.value)}
                 />
                 <label
-                  htmlFor={variant.size}
+                  htmlFor={`size-${variant.id}`}
                   className={`relative border-2 w-14 h-10 rounded-2xl flex items-center justify-center p-2 transition-colors duration-200 text-sm font-medium
                     ${
                       outOfStock

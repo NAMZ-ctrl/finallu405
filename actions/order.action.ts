@@ -4,6 +4,7 @@ import { getCheckoutData } from "@/libs/checkout";
 import { z } from "zod";
 import { insertOrderSchema, ShippingAddress } from "@/libs/validators";
 import { prisma } from "@/db/db";
+import { requireAdmin } from "@/libs/auth-guard";
 import { Prisma } from "@/prisma/app/generated/prisma/client";
 import { revalidatePath } from "next/cache";
 import { sendPurchaseReceipt } from "@/emails";
@@ -105,6 +106,16 @@ export async function getOrderByAccessToken(orderId: string, token: string) {
   return order;
 }
 
+export async function getOrderById(orderId: string) {
+  await requireAdmin();
+
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    include: { orderItems: true },
+  });
+
+  return order ?? null;
+}
 export async function verifyAndMarkOrderPaid(
   orderId: string,
   reference: string,

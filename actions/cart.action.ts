@@ -18,6 +18,7 @@ interface PrevState {
   errors?: CartError | InsertCartError;
   message?: string;
   success?: boolean;
+  availableQty?: number;
 }
 
 const calcPrice = (items: Cart[]) => {
@@ -77,7 +78,7 @@ export async function addToCart(
       image,
       price,
       size,
-      color: normalizeColor(color), // "" -> null, so it matches SIZE_ONLY variant rows
+      color: normalizeColor(color),
     });
 
     if (!item.success) {
@@ -104,7 +105,20 @@ export async function addToCart(
     if (!variant) throw new Error("Variant not found");
 
     if (!cart) {
-      if (variant.quantity < 1) throw new Error("Not enough stock");
+      if (variant.quantity < 1) {
+        return {
+          success: false,
+          message: "This item is currently out of stock",
+          availableQty: 0,
+        };
+      }
+      if (variant.quantity < item.data.qty) {
+        return {
+          success: false,
+          message: `Only ${variant.quantity} left in stock — quantity adjusted`,
+          availableQty: variant.quantity,
+        };
+      }
 
       const newCart = insertCartSchema.safeParse({
         items: [item.data],
@@ -129,17 +143,34 @@ export async function addToCart(
       );
 
       if (existItem) {
-        if (variant.quantity < existItem.qty + item.data.qty) {
-          throw new Error("Not enough stock");
+        const requestedTotal = existItem.qty + item.data.qty;
+        if (variant.quantity < requestedTotal) {
+          const remaining = Math.max(variant.quantity - existItem.qty, 0);
+          return {
+            success: false,
+            message:
+              remaining > 0
+                ? `Only ${remaining} more available — quantity adjusted`
+                : `You already have the max available (${existItem.qty}) in your cart`,
+            availableQty: remaining,
+          };
         }
-        (cart.items as Cart[]).find(
-          (x) =>
-            x.productId === item.data.productId &&
-            normalizeColor(x.color) === normalizeColor(item.data.color) &&
-            x.size === item.data.size,
-        )!.qty = existItem.qty + item.data.qty;
+        existItem.qty = requestedTotal;
       } else {
-        if (variant.quantity < 1) throw new Error("Not enough stock");
+        if (variant.quantity < 1) {
+          return {
+            success: false,
+            message: "This item is currently out of stock",
+            availableQty: 0,
+          };
+        }
+        if (variant.quantity < item.data.qty) {
+          return {
+            success: false,
+            message: `Only ${variant.quantity} left in stock — quantity adjusted`,
+            availableQty: variant.quantity,
+          };
+        }
         cart.items.push(item.data);
       }
 

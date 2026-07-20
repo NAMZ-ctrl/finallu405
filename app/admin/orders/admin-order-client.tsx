@@ -3,6 +3,7 @@
 
 import { useTransition } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import {
   Table,
   TableBody,
@@ -159,7 +160,12 @@ export default function OrdersClient({
               orders.map((order) => (
                 <TableRow key={order.id}>
                   <TableCell className="font-mono text-sm">
-                    {formatInvoiceNo(order.id)}
+                    <Link
+                      href={`/admin/orders/${order.id}`}
+                      className="hover:underline"
+                    >
+                      {formatInvoiceNo(order.id)}
+                    </Link>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
                     {new Date(order.createdAt).toLocaleString(undefined, {

@@ -53,8 +53,21 @@ export async function buyNow(
     if (!variant) return { success: false, errors: "Selected size not available" };
 
     const qty = Number(item.data.qty ?? 1);
+
+    if (variant.quantity < 1) {
+      return {
+        success: false,
+        errors: "This item is currently out of stock",
+        availableQty: 0,
+      };
+    }
+
     if (variant.quantity < qty) {
-      return { success: false, errors: "Not enough stock available" };
+      return {
+        success: false,
+        errors: `Only ${variant.quantity} left in stock — quantity adjusted`,
+        availableQty: variant.quantity,
+      };
     }
 
     revalidatePath(`/products/${slug}`);

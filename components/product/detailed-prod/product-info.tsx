@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import SizeContainer from "./sizes-comp";
 import { toast } from "sonner";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import IncreDecre from "./incre-decre";
 import Description from "./description";
@@ -44,7 +44,24 @@ export default function ProductInfo({
   const hasDiscount = product.discount > 0;
   const discountedPrice = getDiscountedPrice(Number(product.price), product.discount);
 
-  const uniqueSizes = [...new Map(variants.map((v) => [v.size, v])).values()];
+  // Sizes are ALWAYS color-independent: a size is only disabled if it has
+  // 0 stock across every color. Selecting a color never disables a size —
+  // it only affects whether that specific size+color combo can be added to cart.
+  const uniqueSizes = useMemo(() => {
+    const sizeMap = new Map<string, Variant>();
+
+    variants.forEach((v) => {
+      if (!v.size) return;
+
+      const existing = sizeMap.get(v.size);
+      if (!existing || Number(v.quantity) > Number(existing.quantity)) {
+        sizeMap.set(v.size, v);
+      }
+    });
+
+    return [...sizeMap.values()];
+  }, [variants]);
+
   const uniqueColors = isSizeColor
     ? [...new Map(variants.filter((v) => v.color).map((v) => [v.color, v])).values()]
     : [];
@@ -58,6 +75,15 @@ export default function ProductInfo({
 
   const isLowStock =
     availableStock !== undefined && availableStock > 0 && availableStock <= LOW_STOCK_THRESHOLD;
+
+  // A specific size+color combo can be genuinely out of stock even though
+  // the size itself isn't disabled (since another color has that size in stock).
+  const isSelectedComboOutOfStock =
+    isSizeColor &&
+    !!selectedSize &&
+    !!selectedColor &&
+    selectedVariant !== undefined &&
+    availableStock === 0;
 
   const canAddToCart = isSizeColor
     ? !!selectedSize && !!selectedColor && availableStock !== undefined && availableStock > 0 && qty <= availableStock
@@ -106,6 +132,9 @@ export default function ProductInfo({
       incrementCart(qty);
     } else if (state.success === false) {
       toast.error(state.message ?? "Something went wrong");
+      if (typeof state.availableQty === "number") {
+        setQty(Math.max(state.availableQty, 1));
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
@@ -115,6 +144,9 @@ export default function ProductInfo({
       router.push(buyState.redirectTo);
     } else if (buyState?.success === false) {
       toast.error(buyState.errors ?? "Something went wrong");
+      if (typeof buyState.availableQty === "number") {
+        setQty(Math.max(buyState.availableQty, 1));
+      }
     }
   }, [buyState, router]);
 
@@ -153,6 +185,12 @@ export default function ProductInfo({
             Only {availableStock} left in stock — order soon
           </p>
         )}
+
+        {isSelectedComboOutOfStock && (
+          <p className="text-sm font-medium text-destructive">
+            This size is out of stock in {selectedColor.toLowerCase()}
+          </p>
+        )}
       </div>
 
       <form className="grid gap-3">
@@ -173,7 +211,7 @@ export default function ProductInfo({
 
         <div className="grid items-center gap-3">
           <div className="grid grid-cols-[1fr_3fr] gap-4">
-            <IncreDecre qty={qty} setQty={setQty} maxQty={availableStock} />
+            <IncreDecre qty={qty} setQty={setQty} />
             <AddToCart isPending={isPending} action={action} disabled={!canAddToCart} />
           </div>
           <Button
