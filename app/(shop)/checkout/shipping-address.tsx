@@ -4,11 +4,11 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { verifyAndMarkOrderPaid, createOrder } from "@/actions/order.action";
-import { ShippingAddressSchema, NIGERIAN_STATES } from "@/libs/validators";
+import { ShippingAddressSchema } from "@/libs/validators";
 import { toast } from "sonner";
 import { SubmitHandler } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { CircleHelp, Info, ShieldCheck, Loader } from "lucide-react";
+import { ShieldCheck, Loader, ChevronDown, MapPin } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { State, City } from "country-state-city";
 import { useRouter } from "next/navigation";
@@ -22,39 +22,35 @@ const PaystackButton = dynamic(
 type ShippingAddress = z.infer<typeof ShippingAddressSchema>;
 const NG = "NG";
 
-function Field({
+const inputClass =
+  "w-full bg-transparent outline-none text-sm text-foreground placeholder:text-muted-foreground/50 py-2.5";
+
+function Input({
   label,
   error,
   children,
-  icon,
 }: {
   label: string;
   error?: string;
   children: React.ReactNode;
-  icon?: React.ReactNode;
 }) {
   return (
-    <div className="grid gap-1">
+    <div className="flex flex-col gap-1">
+      <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+        {label}
+      </label>
       <div
-        className={`relative flex items-center border rounded-lg bg-background transition-colors focus-within:border-foreground
-          ${error ? "border-destructive" : "border-input"}`}
+        className={`border-b pb-0.5 transition-colors duration-200 focus-within:border-foreground
+          ${error ? "border-destructive" : "border-border"}`}
       >
-        <div className="flex-1 px-3 pt-2 pb-1.5">
-          <span className="block text-[11px] text-muted-foreground leading-none mb-1">
-            {label}
-          </span>
-          {children}
-        </div>
-        {icon && (
-          <div className="pr-3 text-muted-foreground shrink-0">{icon}</div>
-        )}
+        {children}
       </div>
-      {error && <p className="text-xs text-destructive px-1">{error}</p>}
+      {error && <p className="text-xs text-destructive mt-0.5">{error}</p>}
     </div>
   );
 }
 
-function SelectField({
+function SelectInput({
   label,
   error,
   children,
@@ -65,40 +61,31 @@ function SelectField({
   children: React.ReactNode;
 } & React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <div className="grid gap-1">
+    <div className="flex flex-col gap-1">
+      <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+        {label}
+      </label>
       <div
-        className={`relative border rounded-lg bg-background transition-colors focus-within:border-foreground
-          ${error ? "border-destructive" : "border-input"}`}
+        className={`relative border-b pb-0.5 transition-colors duration-200 focus-within:border-foreground
+          ${error ? "border-destructive" : "border-border"}`}
       >
-        <span className="block text-[11px] text-muted-foreground leading-none pt-2 px-3 mb-1">
-          {label}
-        </span>
         <select
-          className="w-full bg-transparent border-none outline-none text-sm text-foreground px-3 pb-1.5 appearance-none pr-8 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full bg-transparent outline-none text-sm text-foreground py-2.5 appearance-none pr-6 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           {...props}
         >
           {children}
         </select>
-        <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-            <path
-              d="M2 4l4 4 4-4"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
+        <ChevronDown className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
       </div>
-      {error && <p className="text-xs text-destructive px-1">{error}</p>}
+      {error && <p className="text-xs text-destructive mt-0.5">{error}</p>}
     </div>
   );
 }
 
 interface ShippingAddressFormProps {
   onAddressChange?: (state: string, city: string) => void;
-  totalPrice: number;
+  totalPrice: number | null;
+  currentShippingPrice: number | null;
   searchParams?: {
     source?: string;
     productId?: string;
@@ -111,6 +98,7 @@ interface ShippingAddressFormProps {
 export default function ShippingAddressForm({
   onAddressChange,
   totalPrice,
+  currentShippingPrice,
   searchParams,
 }: ShippingAddressFormProps) {
   const router = useRouter();
@@ -161,7 +149,7 @@ export default function ShippingAddressForm({
 
   const paystackConfig = {
     email: email || "placeholder@example.com",
-    amount: Math.round(totalPrice * 100),
+    amount: Math.round((totalPrice ?? 0) * 100),
     publicKey,
     reference: orderId ?? "",
     currency: "NGN",
@@ -175,7 +163,6 @@ export default function ShippingAddressForm({
     if (!orderId) return;
     verifyAndMarkOrderPaid(orderId, transaction.reference).then((res) => {
       if (res.success) {
-        // accessToken lets the guest view this order with no login required
         router.push(`/order/${orderId}?token=${accessToken}`);
       } else {
         toast.error(res.message ?? "Payment verification failed");
@@ -188,102 +175,106 @@ export default function ShippingAddressForm({
     setIsProcessing(false);
   };
 
-  // step 1: validate address + create the order (guest — no account, no persisted address)
   const onSubmit: SubmitHandler<ShippingAddress> = async (data) => {
+    if (currentShippingPrice === null) {
+      toast.error("Please select your state to calculate shipping");
+      return;
+    }
     setIsProcessing(true);
     try {
-      const orderRes = await createOrder(data, searchParams);
-
+      const orderRes = await createOrder(data, searchParams, currentShippingPrice);
       if (!orderRes.success || !orderRes.orderId) {
         toast.error(orderRes.message ?? "Could not create order");
         setIsProcessing(false);
         return;
       }
-
       setOrderId(orderRes.orderId);
       setAccessToken(orderRes.accessToken ?? null);
       setIsProcessing(false);
-      // Paystack button now renders below — user clicks it directly,
-      // keeping the popup inside a real user gesture.
     } catch (err) {
       console.error("checkout error:", err);
       setIsProcessing(false);
     }
   };
 
+  const locationNotSelected = currentShippingPrice === null;
+
   return (
     <form
       onSubmit={form.handleSubmit(onSubmit)}
-      className="max-w-lg mx-auto py-8 px-4 grid gap-8"
+      className="max-w-md mx-auto py-10 px-4 flex flex-col gap-10"
     >
-      {/* Nigeria-only notice */}
-      <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-        <Info className="size-4 mt-0.5 shrink-0" />
-        <span>
-          We currently only deliver within Nigeria. Other countries are coming
-          soon.
-        </span>
-      </div>
+      {/* contact */}
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-0.5">
+          <h2 className="text-base font-semibold">Contact</h2>
+          <p className="text-xs text-muted-foreground">
+            Your order confirmation will be sent here.
+          </p>
+        </div>
 
-      {/* Contact */}
-      <section className="grid gap-3">
-        <h2 className="text-lg font-medium">Contact</h2>
         <Controller
           name="email"
           control={form.control}
           render={({ field, fieldState }) => (
-            <Field
-              label="Email"
-              error={fieldState.error?.message}
-              icon={<CircleHelp className="size-4" />}
-            >
+            <Input label="Email address" error={fieldState.error?.message}>
               <input
                 {...field}
+                type="email"
                 placeholder="you@example.com"
-                className="w-full bg-transparent border-none outline-none text-sm text-foreground placeholder:text-muted-foreground"
+                className={inputClass}
               />
-            </Field>
+            </Input>
           )}
         />
-        <p className="text-xs text-muted-foreground px-1">
-          We'll send your order confirmation and tracking link here.
-        </p>
-      </section>
 
-      {/* Delivery */}
-      <section className="grid gap-3">
-        <h2 className="text-lg font-medium">Delivery</h2>
+        <Controller
+          name="phoneNumber"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Input label="Phone number" error={fieldState.error?.message}>
+              <input
+                {...field}
+                placeholder="+234 800 000 0000"
+                className={inputClass}
+              />
+            </Input>
+          )}
+        />
+      </div>
+
+      {/* divider */}
+      <div className="h-px bg-border" />
+
+      {/* delivery */}
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-0.5">
+          <h2 className="text-base font-semibold">Delivery</h2>
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <MapPin className="size-3 shrink-0" />
+            <span>Nigeria only — international shipping coming soon.</span>
+          </div>
+        </div>
 
         <input type="hidden" {...form.register("country")} />
-        <Field label="Country / Region">
-          <span className="text-sm text-foreground">Nigeria</span>
-        </Field>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-5">
           <Controller
             name="firstName"
             control={form.control}
             render={({ field, fieldState }) => (
-              <Field label="First name" error={fieldState.error?.message}>
-                <input
-                  {...field}
-                  placeholder="John"
-                  className="w-full bg-transparent border-none outline-none text-sm text-foreground placeholder:text-muted-foreground"
-                />
-              </Field>
+              <Input label="First name" error={fieldState.error?.message}>
+                <input {...field} placeholder="John" className={inputClass} />
+              </Input>
             )}
           />
           <Controller
             name="lastName"
             control={form.control}
             render={({ field, fieldState }) => (
-              <Field label="Last name" error={fieldState.error?.message}>
-                <input
-                  {...field}
-                  placeholder="Doe"
-                  className="w-full bg-transparent border-none outline-none text-sm text-foreground placeholder:text-muted-foreground"
-                />
-              </Field>
+              <Input label="Last name" error={fieldState.error?.message}>
+                <input {...field} placeholder="Doe" className={inputClass} />
+              </Input>
             )}
           />
         </div>
@@ -292,13 +283,13 @@ export default function ShippingAddressForm({
           name="address"
           control={form.control}
           render={({ field, fieldState }) => (
-            <Field label="Address" error={fieldState.error?.message}>
+            <Input label="Street address" error={fieldState.error?.message}>
               <input
                 {...field}
-                placeholder="123 Main St"
-                className="w-full bg-transparent border-none outline-none text-sm text-foreground placeholder:text-muted-foreground"
+                placeholder="123 Main Street"
+                className={inputClass}
               />
-            </Field>
+            </Input>
           )}
         />
 
@@ -306,21 +297,22 @@ export default function ShippingAddressForm({
           name="suite"
           control={form.control}
           render={({ field }) => (
-            <Field label="Apartment, suite, etc. (optional)">
+            <Input label="Apartment, suite, unit (optional)">
               <input
                 {...field}
-                className="w-full bg-transparent border-none outline-none text-sm text-foreground placeholder:text-muted-foreground"
+                placeholder="Flat 4B"
+                className={inputClass}
               />
-            </Field>
+            </Input>
           )}
         />
 
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-5">
           <Controller
             name="state"
             control={form.control}
             render={({ field, fieldState }) => (
-              <SelectField
+              <SelectInput
                 label="State"
                 error={fieldState.error?.message}
                 value={stateIso}
@@ -338,7 +330,7 @@ export default function ShippingAddressForm({
                     {s.name}
                   </option>
                 ))}
-              </SelectField>
+              </SelectInput>
             )}
           />
 
@@ -347,7 +339,7 @@ export default function ShippingAddressForm({
             control={form.control}
             render={({ field, fieldState }) =>
               cities.length > 0 ? (
-                <SelectField
+                <SelectInput
                   label="City"
                   error={fieldState.error?.message}
                   disabled={!stateIso}
@@ -359,107 +351,93 @@ export default function ShippingAddressForm({
                       {city.name}
                     </option>
                   ))}
-                </SelectField>
+                </SelectInput>
               ) : (
-                <Field label="City" error={fieldState.error?.message}>
+                <Input label="City" error={fieldState.error?.message}>
                   <input
                     {...field}
                     disabled={!stateIso}
                     placeholder="e.g. Ikeja"
-                    className="w-full bg-transparent border-none outline-none text-sm text-foreground placeholder:text-muted-foreground disabled:opacity-50"
+                    className={`${inputClass} disabled:opacity-40`}
                   />
-                </Field>
+                </Input>
               )
             }
-          />
-
-          <Controller
-            name="postalCode"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field
-                label="Postal code (optional)"
-                error={fieldState.error?.message}
-              >
-                <input
-                  {...field}
-                  placeholder="100001"
-                  className="w-full bg-transparent border-none outline-none text-sm text-foreground placeholder:text-muted-foreground"
-                />
-              </Field>
-            )}
           />
         </div>
 
         <Controller
-          name="phoneNumber"
+          name="postalCode"
           control={form.control}
           render={({ field, fieldState }) => (
-            <Field
-              label="Phone"
-              error={fieldState.error?.message}
-              icon={<CircleHelp className="size-4" />}
-            >
+            <Input label="Postal code (optional)" error={fieldState.error?.message}>
               <input
                 {...field}
-                placeholder="+234 800 000 0000"
-                className="w-full bg-transparent border-none outline-none text-sm text-foreground placeholder:text-muted-foreground"
+                placeholder="100001"
+                className={inputClass}
               />
-            </Field>
+            </Input>
           )}
         />
-      </section>
+      </div>
 
-      {/* Payment */}
-      <section className="grid gap-3">
-        <h2 className="text-lg font-medium">Payment</h2>
+      {/* divider */}
+      <div className="h-px bg-border" />
 
-        <div className="rounded-lg border border-border overflow-hidden">
-          <div className="flex items-center gap-2.5 px-4 py-3 border-b border-border bg-muted/30">
-            <span className="w-4 h-4 rounded-full border-2 border-foreground flex items-center justify-center shrink-0">
-              <span className="w-2 h-2 rounded-full bg-foreground" />
-            </span>
+      {/* payment */}
+      <div className="flex flex-col gap-5">
+        <h2 className="text-base font-semibold">Payment</h2>
+
+        <div className="flex items-center justify-between py-3 px-4 rounded-xl border border-foreground bg-foreground/[0.03]">
+          <div className="flex items-center gap-3">
+            <div className="w-4 h-4 rounded-full border-2 border-foreground flex items-center justify-center shrink-0">
+              <div className="w-1.5 h-1.5 rounded-full bg-foreground" />
+            </div>
             <span className="text-sm font-medium">Paystack</span>
           </div>
-
-          <div className="flex flex-col items-center gap-3 px-4 py-8 text-center bg-muted/10">
-            <ShieldCheck className="size-8 text-muted-foreground" />
-            <p className="text-sm text-muted-foreground max-w-xs">
-              After clicking "Pay now", you will be redirected to Paystack to
-              complete your purchase securely.
-            </p>
-          </div>
+          <ShieldCheck className="size-4 text-muted-foreground" />
         </div>
-      </section>
 
-      {/* step 1 button: validates address + creates the order */}
-      {!orderId && (
-        <Button
-          type="submit"
-          className="w-full h-11 bg-black text-white hover:bg-neutral-800"
-          disabled={isProcessing}
-        >
-          {isProcessing ? (
-            <Loader className="size-4 animate-spin" />
-          ) : (
-            "Pay Now"
+        <p className="text-xs text-muted-foreground leading-relaxed">
+          You'll be redirected to Paystack to complete payment securely after
+          confirming your order.
+        </p>
+      </div>
+
+      {/* cta */}
+      {!orderId ? (
+        <div className="flex flex-col gap-2">
+          <Button
+            type="submit"
+            className="w-full h-12 rounded-xl bg-foreground text-background text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
+            disabled={isProcessing || locationNotSelected}
+          >
+            {isProcessing ? (
+              <Loader className="size-4 animate-spin" />
+            ) : locationNotSelected ? (
+              "Select your state to continue"
+            ) : (
+              "Confirm order & pay"
+            )}
+          </Button>
+          {locationNotSelected && (
+            <p className="text-[11px] text-center text-muted-foreground">
+              We need your state to calculate shipping before you can pay.
+            </p>
           )}
-        </Button>
-      )}
-
-      {/* step 2 button: real Paystack popup, only shown once order exists */}
-      {orderId && (
+        </div>
+      ) : (
         <PaystackButton
           config={paystackConfig}
           onSuccess={handlePaymentSuccess}
           onClose={handlePaymentClose}
           disabled={isProcessing}
-          className="w-full h-11 flex items-center justify-center rounded-md bg-black text-white hover:bg-neutral-800 text-sm font-medium disabled:opacity-60"
+          className="w-full h-12 flex items-center justify-center rounded-xl bg-foreground text-background text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-60"
         >
           {isProcessing ? (
             <Loader className="size-4 animate-spin" />
           ) : (
-            "Complete Payment"
+            "Complete payment →"
           )}
         </PaystackButton>
       )}

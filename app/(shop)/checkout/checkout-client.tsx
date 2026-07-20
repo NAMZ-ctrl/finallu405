@@ -30,7 +30,8 @@ export default function CheckoutClient({
   initialCart,
   searchParams,
 }: CheckoutClientProps) {
-  const [shippingPrice, setShippingPrice] = useState(initialCart.shippingPrice);
+  // null = user hasn't picked a location yet
+  const [shippingPrice, setShippingPrice] = useState<number | null>(null);
   const [isCalculatingShipping, setIsCalculatingShipping] = useState(false);
 
   const handleAddressChange = async (state: string, city: string) => {
@@ -43,23 +44,31 @@ export default function CheckoutClient({
     }
   };
 
-  const totalPrice = round2(
-    initialCart.itemsPrice + shippingPrice + initialCart.taxPrice,
-  );
-  console.log("totalprice is ", totalPrice)
+  // only compute total when we have a real shipping price
+  const totalPrice =
+    shippingPrice !== null
+      ? round2(initialCart.itemsPrice + shippingPrice + initialCart.taxPrice)
+      : null;
+
   return (
     <>
       <div className="px-6 md:px-12 lg:px-20 py-10 border-r border-border">
         <ShippingAddressForm
           onAddressChange={handleAddressChange}
           totalPrice={totalPrice}
+          currentShippingPrice={shippingPrice}
           searchParams={searchParams}
         />
       </div>
       <div className="md:sticky md:top-0 md:h-screen md:overflow-y-auto order-first md:order-last">
         <OrderSummary
-          cart={{ ...initialCart, shippingPrice, totalPrice }}
+          cart={{
+            ...initialCart,
+            shippingPrice: shippingPrice ?? 0,
+            totalPrice: totalPrice ?? initialCart.totalPrice,
+          }}
           isCalculatingShipping={isCalculatingShipping}
+          shippingKnown={shippingPrice !== null}
         />
       </div>
     </>

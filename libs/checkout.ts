@@ -1,4 +1,4 @@
-// libs/checkout.ts
+"use server";
 
 import { prisma } from "@/db/db";
 import { getMyCart } from "@/actions/cart.action";
@@ -11,14 +11,26 @@ interface CheckoutParams {
   qty?: string;
   size?: string;
   color?: string;
+  shippingPrice?: string;
 }
 
-const DEFAULT_SHIPPING_PLACEHOLDER = 10000; // interstate default, refined once the guest picks a state
+const DEFAULT_SHIPPING_PLACEHOLDER = 10000;
+
+// mirrors calcPrice in cart.action.ts exactly so buy-now totals match cart totals
+const calcPrice = (itemsPrice: number, shippingPrice: number) => {
+  const calculatedTax = round2(0.01 * itemsPrice);
+  const taxPrice = calculatedTax < 300 ? calculatedTax : round2(300);
+  const totalPrice = round2(itemsPrice + shippingPrice + taxPrice);
+  return { taxPrice, totalPrice };
+};
 
 export async function getCheckoutData(params: CheckoutParams) {
   if (params.source === "buynow" && params.productId) {
     const qty = Number(params.qty ?? 1);
-    const product = await prisma.product.findUnique({ where: { id: params.productId } });
+
+    const product = await prisma.product.findUnique({
+      where: { id: params.productId },
+    });
     if (!product) return null;
 
     const normalizedColor = normalizeColor(params.color);
@@ -47,22 +59,25 @@ export async function getCheckoutData(params: CheckoutParams) {
     };
 
     const itemsPrice = round2(product.price * qty);
-    // no persisted address to look up anymore — shipping starts as a
-    // placeholder and gets recalculated live once the guest picks a state
-    // in ShippingAddressForm (see getLiveShippingPrice / CheckoutClient)
-    const shippingPrice = DEFAULT_SHIPPING_PLACEHOLDER;
-    const totalPrice = round2(itemsPrice + shippingPrice);
+
+    // use the shipping price the user actually saw on screen — passed from
+    // ShippingAddressForm via FormData so there's no recalculation drift
+    const shippingPrice = params.shippingPrice
+      ? round2(Number(params.shippingPrice))
+      : DEFAULT_SHIPPING_PLACEHOLDER;
+
+    const { taxPrice, totalPrice } = calcPrice(itemsPrice, shippingPrice);
 
     return {
       items: [item],
-      itemsPrice,
-      shippingPrice,
-      taxPrice: 0,
-      totalPrice,
+      itemsPrice: Number(itemsPrice.toFixed(2)),
+      shippingPrice: Number(shippingPrice.toFixed(2)),
+      taxPrice: Number(taxPrice.toFixed(2)),
+      totalPrice: Number(totalPrice.toFixed(2)),
     };
   }
 
-  // default: cart flow — sessionCartId-based, no auth needed
+  // cart flow — totals already calculated and stored on the cart row
   const cart = await getMyCart();
   if (!cart) return null;
 

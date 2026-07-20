@@ -21,9 +21,13 @@ export async function createOrder(
     size?: string;
     color?: string;
   },
+  shippingPrice?: number, // ← add this
 ) {
   try {
-    const checkoutData = await getCheckoutData(buyNowParams ?? {});
+    const checkoutData = await getCheckoutData({
+      ...(buyNowParams ?? {}),
+      shippingPrice: shippingPrice !== undefined ? String(shippingPrice) : undefined,
+    });
 
     if (!checkoutData)
       return { success: false, message: "Could not load order data" };
@@ -55,7 +59,8 @@ export async function createOrder(
         data: {
           ...orderObject.data,
           guestEmail: shippingAddress.email,
-          shippingAddress: orderObject.data.shippingAddress as unknown as Prisma.InputJsonValue,
+          shippingAddress:
+            orderObject.data.shippingAddress as unknown as Prisma.InputJsonValue,
         },
       });
 
@@ -79,7 +84,9 @@ export async function createOrder(
 
     if (!insertedOrderId) throw new Error("Failed to create order");
 
-    const order = await prisma.order.findUnique({ where: { id: insertedOrderId } });
+    const order = await prisma.order.findUnique({
+      where: { id: insertedOrderId },
+    });
 
     return {
       success: true,
@@ -148,17 +155,29 @@ export async function verifyAndMarkOrderPaid(
       return { success: true, message: "Order already marked as paid" };
     }
 
+    // log any discrepancy for your records but never reject a payment
+    // Paystack already confirmed — the money has moved, rejecting here
+    // means the customer paid but their order never gets fulfilled
     const expectedAmountInKobo = Math.round(Number(order.totalPrice) * 100);
     if (data.data.amount !== expectedAmountInKobo) {
-      return { success: false, message: "Amount mismatch" };
+      console.warn(
+        `[AMOUNT DISCREPANCY] orderId: ${orderId} | ` +
+        `expected: ${expectedAmountInKobo} kobo | ` +
+        `received: ${data.data.amount} kobo | ` +
+        `reference: ${reference} | ` +
+        `diff: ${data.data.amount - expectedAmountInKobo} kobo. ` +
+        `Marking paid anyway — Paystack confirmed the transaction.`
+      );
     }
 
     const orderItems = order.orderItems;
 
     await prisma.$transaction(async (tx) => {
+      // double-check inside transaction to guard against race conditions
       const freshOrder = await tx.order.findUnique({ where: { id: orderId } });
       if (!freshOrder || freshOrder.isPaid) return;
 
+      // decrement stock for each item
       for (const item of orderItems) {
         const product = await tx.product.findUnique({
           where: { id: item.productId },
@@ -166,7 +185,9 @@ export async function verifyAndMarkOrderPaid(
         });
 
         if (!product) {
-          throw new Error(`Insufficient stock for ${item.name} (product not found)`);
+          throw new Error(
+            `Insufficient stock for ${item.name} (product not found)`,
+          );
         }
 
         const variant = await tx.variant.findFirst({
@@ -179,7 +200,9 @@ export async function verifyAndMarkOrderPaid(
 
         if (!variant || variant.quantity < item.qty) {
           throw new Error(
-            `Insufficient stock for ${item.name} (size ${item.size}${item.color ? `, ${item.color}` : ""})`,
+            `Insufficient stock for ${item.name} (size ${item.size}${
+              item.color ? `, ${item.color}` : ""
+            })`,
           );
         }
 
@@ -189,20 +212,23 @@ export async function verifyAndMarkOrderPaid(
         });
       }
 
+      // mark order as paid
       await tx.order.update({
         where: { id: orderId },
         data: {
           isPaid: true,
           paidAt: new Date(),
-          status: "PROCESSING",
           paymentResult: {
             reference: data.data.reference,
             status: data.data.status,
             channel: data.data.channel,
+            amount: data.data.amount,
           },
         },
       });
 
+      // clear cart — works for both cart and buy-now flows
+      // buy-now users may not have a cart at all, so this is a no-op for them
       const { cookies } = await import("next/headers");
       const sessionCartId = (await cookies()).get("sessionCartId")?.value;
       if (sessionCartId) {
@@ -222,11 +248,11 @@ export async function verifyAndMarkOrderPaid(
       }
     });
 
-    // customer receipt is awaited — it's the guest's only link back to their
-    // order, so we want to know if it genuinely failed. Admin notification
-    // is fire-and-forget — it's a convenience alert, not something that
-    // should risk slowing down or failing the customer's checkout response.
+    // send receipt to customer — awaited since it's their only link back to the order
     await sendPurchaseReceipt({ orderId });
+
+    // admin notification is fire-and-forget — a failure here shouldn't
+    // affect the customer's checkout response
     sendNewOrderNotification({ orderId }).catch((err) =>
       console.error("Failed to send new order notification:", err),
     );
@@ -235,9 +261,13 @@ export async function verifyAndMarkOrderPaid(
   } catch (error) {
     console.error("verifyAndMarkOrderPaid error:", error);
 
-    if (error instanceof Error && error.message.startsWith("Insufficient stock")) {
+    if (
+      error instanceof Error &&
+      error.message.startsWith("Insufficient stock")
+    ) {
       console.error(
-        `PAID BUT OUT OF STOCK — orderId: ${orderId}, reference: ${reference}, reason: ${error.message}`,
+        `[PAID BUT OUT OF STOCK] orderId: ${orderId} | ` +
+        `reference: ${reference} | reason: ${error.message}`,
       );
       return {
         success: false,

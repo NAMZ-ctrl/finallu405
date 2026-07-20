@@ -39,7 +39,6 @@ export default function ParallelCart({ cart }: { cart?: InsertCart }) {
             key={`${item.color}${item.qty}${item.size}${item.slug}`}
             className="flex gap-3 py-4"
           >
-            {/* image */}
             <div className="w-15 h-15 shrink-0 rounded-lg border border-border overflow-hidden bg-muted">
               <Image
                 src={item.image}
@@ -50,11 +49,9 @@ export default function ParallelCart({ cart }: { cart?: InsertCart }) {
               />
             </div>
 
-            {/* info */}
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium truncate">{item.name}</p>
 
-              {/* size + color — color only shown for SIZE_COLOR products */}
               <div className="flex gap-2 text-xs text-muted-foreground mt-0.5">
                 <span>{item.size}</span>
                 {item.color && (
@@ -69,7 +66,6 @@ export default function ParallelCart({ cart }: { cart?: InsertCart }) {
                 {formatCurrency(Number(item.price))}
               </p>
 
-              {/* qty controls */}
               <div className="flex items-center gap-2 mt-2">
                 <Button
                   variant="outline"
@@ -78,12 +74,11 @@ export default function ParallelCart({ cart }: { cart?: InsertCart }) {
                   disabled={isPending}
                   onClick={() =>
                     startTransition(async () => {
-                      const res = await removeItemFromCart(
+                      await removeItemFromCart(
                         item.productId,
-                        item.color ?? "", // null for SIZE_ONLY
+                        item.color ?? "",
                         item.size,
                       );
-                      if (!res.success) console.log("did not work");
                     })
                   }
                 >
@@ -105,12 +100,11 @@ export default function ParallelCart({ cart }: { cart?: InsertCart }) {
                   disabled={isPending}
                   onClick={() =>
                     startTransition(async () => {
-                      const res = await increaseQty(
+                      await increaseQty(
                         item.productId,
                         item.size,
-                        item.color ?? "", // null for SIZE_ONLY
+                        item.color ?? "",
                       );
-                      if (!res.success) console.log("did not work");
                     })
                   }
                 >
@@ -129,19 +123,28 @@ export default function ParallelCart({ cart }: { cart?: InsertCart }) {
       {/* sticky footer summary */}
       <div className="border-t border-border px-5 py-4 space-y-2 bg-background">
         <div className="flex justify-between text-sm text-muted-foreground">
-          <span>Subtotal ({totalQty} {totalQty === 1 ? "item" : "items"})</span>
+          <span>
+            Subtotal ({totalQty} {totalQty === 1 ? "item" : "items"})
+          </span>
           <span className="text-foreground font-medium">
             {formatCurrency(Number(cart.itemsPrice))}
           </span>
         </div>
+
         <div className="flex justify-between text-sm text-muted-foreground">
           <span>Shipping</span>
-          <span className="text-foreground font-medium">
-            {Number(cart.shippingPrice) === 0
-              ? <span className="">NaN</span>
-              : formatCurrency(Number(cart.shippingPrice))}
-          </span>
+          <span className="italic text-xs">At checkout</span>
         </div>
+
+        {Number(cart.taxPrice) > 0 && (
+          <div className="flex justify-between text-sm text-muted-foreground">
+            <span>Tax</span>
+            <span className="text-foreground font-medium">
+              {formatCurrency(Number(cart.taxPrice))}
+            </span>
+          </div>
+        )}
+
         <div className="flex justify-between text-sm font-semibold pt-2 border-t border-border">
           <span>Total</span>
           <span>{formatCurrency(Number(cart.totalPrice))}</span>

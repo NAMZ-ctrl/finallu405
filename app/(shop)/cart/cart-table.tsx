@@ -52,7 +52,6 @@ export default function CartTable({ cart }: CartProps) {
               key={`${item.slug}${item.size}${item.color}${item.qty}`}
               className="flex gap-4 py-5"
             >
-              {/* image */}
               <Link href={`/products/${item.slug}`} className="shrink-0">
                 <div className="w-20 h-20 rounded-lg border border-border overflow-hidden bg-muted">
                   <Image
@@ -65,7 +64,6 @@ export default function CartTable({ cart }: CartProps) {
                 </div>
               </Link>
 
-              {/* info */}
               <div className="flex-1 min-w-0">
                 <Link
                   href={`/products/${item.slug}`}
@@ -74,7 +72,6 @@ export default function CartTable({ cart }: CartProps) {
                   {item.name}
                 </Link>
 
-                {/* size + color — color only shown for SIZE_COLOR products */}
                 <div className="flex flex-wrap gap-3 mt-1 text-xs text-muted-foreground">
                   <span>Size: {item.size}</span>
                   {item.color && <span>Color: {item.color}</span>}
@@ -84,7 +81,6 @@ export default function CartTable({ cart }: CartProps) {
                   {formatCurrency(Number(item.price))}
                 </p>
 
-                {/* qty controls */}
                 <div className="flex items-center gap-2 mt-3">
                   <Button
                     variant="outline"
@@ -134,9 +130,6 @@ export default function CartTable({ cart }: CartProps) {
                     )}
                   </Button>
 
-                  {/* remove entirely — calls removeItemFromCart with qty forced
-                      to 1 so the action's "if qty === 1, filter it out" branch fires,
-                      regardless of how many are actually in the cart */}
                   <Button
                     variant="ghost"
                     size="icon"
@@ -144,14 +137,14 @@ export default function CartTable({ cart }: CartProps) {
                     disabled={isPending}
                     onClick={() =>
                       startTransition(async () => {
-                        // call removeItemFromCart repeatedly until item is gone,
-                        // or better: add a dedicated deleteCartItem action later
-                        const promises = Array.from({ length: Number(item.qty) }, () =>
-                          removeItemFromCart(
-                            item.productId,
-                            item.color ?? "",
-                            item.size,
-                          ),
+                        const promises = Array.from(
+                          { length: Number(item.qty) },
+                          () =>
+                            removeItemFromCart(
+                              item.productId,
+                              item.color ?? "",
+                              item.size,
+                            ),
                         );
                         await Promise.all(promises);
                       })
@@ -172,31 +165,39 @@ export default function CartTable({ cart }: CartProps) {
 
             <div className="space-y-2 text-sm text-muted-foreground">
               <div className="flex justify-between">
-                <span>Subtotal ({totalQty} {totalQty === 1 ? "item" : "items"})</span>
+                <span>
+                  Subtotal ({totalQty} {totalQty === 1 ? "item" : "items"})
+                </span>
                 <span className="text-foreground font-medium">
                   {formatCurrency(Number(cart.itemsPrice))}
                 </span>
               </div>
+
               <div className="flex justify-between">
                 <span>Shipping</span>
-                <span className="text-foreground font-medium">
-                  {Number(cart.shippingPrice) === 0
-                    ? <span className="">NaN</span>
-                    : formatCurrency(Number(cart.shippingPrice))}
+                <span className="text-muted-foreground italic text-xs">
+                  Calculated at checkout
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span>Tax</span>
-                <span className="text-foreground font-medium">
-                  {formatCurrency(Number(cart.taxPrice))}
-                </span>
-              </div>
+
+              {Number(cart.taxPrice) > 0 && (
+                <div className="flex justify-between">
+                  <span>Tax</span>
+                  <span className="text-foreground font-medium">
+                    {formatCurrency(Number(cart.taxPrice))}
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="flex justify-between font-semibold text-sm pt-3 border-t border-border">
               <span>Total</span>
               <span>{formatCurrency(Number(cart.totalPrice))}</span>
             </div>
+
+            <p className="text-[11px] text-muted-foreground">
+              Shipping will be added at checkout based on your location.
+            </p>
 
             <Button
               className="w-full mt-2"

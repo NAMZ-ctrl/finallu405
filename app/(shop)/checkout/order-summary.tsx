@@ -1,4 +1,3 @@
-// components/checkout/order-summary.tsx
 import Image from "next/image";
 import { CircleHelp } from "lucide-react";
 import { formatCurrency } from "@/libs/helper";
@@ -13,19 +12,31 @@ interface OrderSummaryProps {
     totalPrice: number;
   };
   isCalculatingShipping?: boolean;
+  shippingKnown?: boolean; // false = user hasn't picked a location yet
 }
 
 function PriceSkeleton({ className = "w-20 h-4" }: { className?: string }) {
-  return <span className={`inline-block ${className} rounded bg-muted-foreground/20 animate-pulse`} />;
+  return (
+    <span
+      className={`inline-block ${className} rounded bg-muted-foreground/20 animate-pulse`}
+    />
+  );
 }
 
-export default function OrderSummary({ cart, isCalculatingShipping }: OrderSummaryProps) {
+export default function OrderSummary({
+  cart,
+  isCalculatingShipping,
+  shippingKnown = false,
+}: OrderSummaryProps) {
   return (
     <div className="bg-muted/40 border-l border-border px-8 py-10 min-h-full">
       {/* items */}
       <div className="space-y-4 mb-6">
         {cart.items.map((item) => (
-          <div key={`${item.slug}-${item.size}-${item.color}-${item.qty}`} className="flex items-start gap-3">
+          <div
+            key={`${item.slug}-${item.size}-${item.color}-${item.qty}`}
+            className="flex items-start gap-3"
+          >
             <div className="relative shrink-0">
               <div className="w-14 h-14 rounded-lg border border-border overflow-hidden bg-background">
                 <Image
@@ -63,6 +74,7 @@ export default function OrderSummary({ cart, isCalculatingShipping }: OrderSumma
             {formatCurrency(Number(cart.itemsPrice))}
           </span>
         </div>
+
         <div className="flex justify-between text-sm text-muted-foreground">
           <span className="flex items-center gap-1">
             Shipping
@@ -71,11 +83,16 @@ export default function OrderSummary({ cart, isCalculatingShipping }: OrderSumma
           <span className="text-foreground font-medium">
             {isCalculatingShipping ? (
               <PriceSkeleton />
-            ) : (
+            ) : shippingKnown ? (
               formatCurrency(Number(cart.shippingPrice))
+            ) : (
+              <span className="text-xs text-muted-foreground italic">
+                Enter your location
+              </span>
             )}
           </span>
         </div>
+
         {cart.taxPrice > 0 && (
           <div className="flex justify-between text-sm text-muted-foreground">
             <span>Tax</span>
@@ -93,8 +110,12 @@ export default function OrderSummary({ cart, isCalculatingShipping }: OrderSumma
           <span className="text-lg font-semibold">
             {isCalculatingShipping ? (
               <PriceSkeleton className="w-24 h-5" />
-            ) : (
+            ) : shippingKnown ? (
               formatCurrency(Number(cart.totalPrice))
+            ) : (
+              <span className="text-xs text-muted-foreground italic">
+                Select location
+              </span>
             )}
           </span>
         </div>
