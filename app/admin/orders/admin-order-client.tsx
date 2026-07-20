@@ -24,6 +24,8 @@ import {
 import { updateOrderStatus, deleteOrder } from "@/actions/order.action";
 import { toast } from "sonner";
 import { Trash2, ChevronLeft, ChevronRight } from "lucide-react";
+import { useCurrency } from "@/context/currency-context";
+import CurrencySwitcher from "@/components/admin/currency-switcher";
 
 type OrderStatus = "PENDING" | "PROCESSING" | "DELIVERED" | "CANCELLED";
 
@@ -51,10 +53,6 @@ const STATUS_STYLES: Record<OrderStatus, string> = {
   CANCELLED: "bg-red-500/15 text-red-600 border-red-500/30",
 };
 
-function money(n: number) {
-  return `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
 function formatInvoiceNo(id: string) {
   return `#${id.slice(0, 8).toUpperCase()}`;
 }
@@ -69,6 +67,7 @@ export default function OrdersClient({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
+  const { money } = useCurrency();
 
   const updateQuery = (params: Record<string, string>) => {
     const next = new URLSearchParams(searchParams.toString());
@@ -119,18 +118,21 @@ export default function OrdersClient({
     <div className="p-6 grid gap-4">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Orders</h1>
-        <Select value={currentStatus} onValueChange={handleStatusFilter}>
-          <SelectTrigger className="w-40">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All statuses</SelectItem>
-            <SelectItem value="PENDING">Pending</SelectItem>
-            <SelectItem value="PROCESSING">Processing</SelectItem>
-            <SelectItem value="DELIVERED">Delivered</SelectItem>
-            <SelectItem value="CANCELLED">Cancelled</SelectItem>
-          </SelectContent>
-        </Select>
+        <div className="flex items-center gap-3">
+          <CurrencySwitcher />
+          <Select value={currentStatus} onValueChange={handleStatusFilter}>
+            <SelectTrigger className="w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All statuses</SelectItem>
+              <SelectItem value="PENDING">Pending</SelectItem>
+              <SelectItem value="PROCESSING">Processing</SelectItem>
+              <SelectItem value="DELIVERED">Delivered</SelectItem>
+              <SelectItem value="CANCELLED">Cancelled</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       <div className="border rounded-lg overflow-hidden">
@@ -149,10 +151,7 @@ export default function OrdersClient({
           <TableBody>
             {orders.length === 0 ? (
               <TableRow>
-                <TableCell
-                  colSpan={7}
-                  className="text-center text-muted-foreground py-8"
-                >
+                <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
                   No orders found
                 </TableCell>
               </TableRow>
@@ -160,10 +159,7 @@ export default function OrdersClient({
               orders.map((order) => (
                 <TableRow key={order.id}>
                   <TableCell className="font-mono text-sm">
-                    <Link
-                      href={`/admin/orders/${order.id}`}
-                      className="hover:underline"
-                    >
+                    <Link href={`/admin/orders/${order.id}`} className="hover:underline">
                       {formatInvoiceNo(order.id)}
                     </Link>
                   </TableCell>
@@ -183,14 +179,10 @@ export default function OrdersClient({
                   <TableCell>
                     <Select
                       value={order.status}
-                      onValueChange={(v) =>
-                        handleStatusChange(order.id, v as OrderStatus)
-                      }
+                      onValueChange={(v) => handleStatusChange(order.id, v as OrderStatus)}
                       disabled={isPending}
                     >
-                      <SelectTrigger
-                        className={`w-32 h-8 text-xs ${STATUS_STYLES[order.status]}`}
-                      >
+                      <SelectTrigger className={`w-32 h-8 text-xs ${STATUS_STYLES[order.status]}`}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -202,12 +194,7 @@ export default function OrdersClient({
                     </Select>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleDelete(order.id)}
-                      disabled={isPending}
-                    >
+                    <Button variant="ghost" size="icon" onClick={() => handleDelete(order.id)} disabled={isPending}>
                       <Trash2 className="size-4 text-destructive" />
                     </Button>
                   </TableCell>
@@ -224,21 +211,11 @@ export default function OrdersClient({
             Page {currentPage} of {totalPages}
           </p>
           <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handlePageChange(currentPage - 1)}
-              disabled={currentPage <= 1}
-            >
+            <Button variant="outline" size="sm" onClick={() => handlePageChange(currentPage - 1)} disabled={currentPage <= 1}>
               <ChevronLeft className="size-4" />
               Previous
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handlePageChange(currentPage + 1)}
-              disabled={currentPage >= totalPages}
-            >
+            <Button variant="outline" size="sm" onClick={() => handlePageChange(currentPage + 1)} disabled={currentPage >= totalPages}>
               Next
               <ChevronRight className="size-4" />
             </Button>

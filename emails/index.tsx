@@ -1,15 +1,18 @@
-// actions/email/index.ts
 import { Resend } from "resend";
 import { SENDER_EMAIL, APP_NAME } from "@/libs/constants";
 import { prisma } from "@/db/db";
 import PurchaseReceiptEmail from "@/emails/purchase-receipt";
 import NewDropEmail from "./new-drop";
+import DiscountEmail from "./discount";
+import ComingSoonEmail from "./coming-soon";
+import RestockEmail from "./restock";
 import NewsletterWelcomeEmail from "@/emails/newsletter-welcome";
 import NewOrderNotificationEmail from "./new-order-notification";
-
+import { ReactElement } from "react";
 
 const resend = new Resend(process.env.RESEND_API_KEY as string);
 const BATCH_SIZE = 100; // Resend's batch send limit per call
+const FAKE_DOMAINS = ["example.com", "test.com", "fake.com", "email.com"];
 
 // ─────────────────────────────────────────
 // Purchase Receipt
@@ -62,18 +65,17 @@ export const sendPurchaseReceipt = async ({ orderId }: { orderId: string }) => {
     return { success: false, message: "Failed to send receipt email" };
   }
 };
+
 // ─────────────────────────────────────────
-// New Drop Announcement
+// Shared bulk-announcement pipeline
+// (fetch subscribers → filter fake domains → chunk → batch send)
 // ─────────────────────────────────────────
 
-interface SendNewDropParams {
-  dropName: string;
-  dropDescription: string;
-  imageUrl: string;
-  shopUrl: string;
-}
-
-export async function sendNewDropAnnouncement(params: SendNewDropParams) {
+async function sendBulkAnnouncement(
+  subject: string,
+  buildEmail: (email: string) => ReactElement,
+  logLabel: string
+): Promise<{ success: boolean; message: string }> {
   const subscribers = await prisma.subscriber.findMany({
     select: { email: true },
   });
@@ -82,7 +84,6 @@ export async function sendNewDropAnnouncement(params: SendNewDropParams) {
     return { success: false, message: "No subscribers to notify" };
   }
 
-  const FAKE_DOMAINS = ["example.com", "test.com", "fake.com", "email.com"];
   const validEmails = subscribers
     .map((s) => s.email)
     .filter((email) => {
@@ -109,19 +110,19 @@ export async function sendNewDropAnnouncement(params: SendNewDropParams) {
         chunk.map((email) => ({
           from: `${APP_NAME} <${SENDER_EMAIL}>`,
           to: [email],
-          subject: `${params.dropName} just landed`,
-          react: <NewDropEmail {...params} />,
-        })),
+          subject,
+          react: buildEmail(email),
+        }))
       );
 
       if (error) {
-        console.error(`sendNewDropAnnouncement batch ${i} error:`, error);
+        console.error(`${logLabel} batch ${i} error:`, error);
         failedChunks.push(i);
       } else {
         sentCount += chunk.length;
       }
     } catch (err) {
-      console.error(`sendNewDropAnnouncement batch ${i} threw:`, err);
+      console.error(`${logLabel} batch ${i} threw:`, err);
       failedChunks.push(i);
     }
   }
@@ -134,8 +135,89 @@ export async function sendNewDropAnnouncement(params: SendNewDropParams) {
         : `Sent to ${sentCount} subscribers, ${failedChunks.length} batch(es) failed`,
   };
 }
-// actions/email/index.ts — add this alongside your existing exports
 
+// ─────────────────────────────────────────
+// New Drop Announcement
+// ─────────────────────────────────────────
+
+interface SendNewDropParams {
+  title: string;
+  description: string;
+  imageUrl?: string;
+  shopUrl?: string;
+}
+
+export async function sendNewDropAnnouncement(params: SendNewDropParams) {
+  return sendBulkAnnouncement(
+    `${params.title} just landed`,
+    () => <NewDropEmail {...params} />,
+    "sendNewDropAnnouncement"
+  );
+}
+
+// ─────────────────────────────────────────
+// Discount Announcement
+// ─────────────────────────────────────────
+
+interface SendDiscountParams {
+  title: string;
+  description: string;
+  imageUrl?: string;
+  shopUrl?: string;
+  discountCode: string;
+  discountPercent: number;
+}
+
+export async function sendDiscountAnnouncement(params: SendDiscountParams) {
+  return sendBulkAnnouncement(
+    `${params.discountPercent}% off — ${params.title}`,
+    () => <DiscountEmail {...params} />,
+    "sendDiscountAnnouncement"
+  );
+}
+
+// ─────────────────────────────────────────
+// Coming Soon Announcement
+// ─────────────────────────────────────────
+
+interface SendComingSoonParams {
+  title: string;
+  description: string;
+  imageUrl?: string;
+  shopUrl?: string;
+  launchDate: string;
+}
+
+export async function sendComingSoonAnnouncement(params: SendComingSoonParams) {
+  return sendBulkAnnouncement(
+    params.title,
+    () => <ComingSoonEmail {...params} />,
+    "sendComingSoonAnnouncement"
+  );
+}
+
+// ─────────────────────────────────────────
+// Restock Announcement
+// ─────────────────────────────────────────
+
+interface SendRestockParams {
+  title: string;
+  description: string;
+  imageUrl?: string;
+  shopUrl?: string;
+}
+
+export async function sendRestockAnnouncement(params: SendRestockParams) {
+  return sendBulkAnnouncement(
+    `${params.title} is back in stock`,
+    () => <RestockEmail {...params} />,
+    "sendRestockAnnouncement"
+  );
+}
+
+// ─────────────────────────────────────────
+// Newsletter Welcome
+// ─────────────────────────────────────────
 
 export async function sendNewsletterWelcome({ email }: { email: string }) {
   try {
@@ -162,8 +244,9 @@ export async function sendNewsletterWelcome({ email }: { email: string }) {
   }
 }
 
-
-// add alongside your existing exports
+// ─────────────────────────────────────────
+// New Order Notification
+// ─────────────────────────────────────────
 
 export const sendNewOrderNotification = async ({ orderId }: { orderId: string }) => {
   const order = await prisma.order.findUnique({

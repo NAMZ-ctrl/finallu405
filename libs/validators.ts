@@ -1,4 +1,54 @@
 import { z } from "zod";
+export const AnnouncementSchema = z
+  .object({
+    type: z.enum(["NEW_DROP", "DISCOUNT", "COMING_SOON", "RESTOCK"]),
+    title: z.string().min(1, "Title is required"),
+    description: z.string().min(1, "Description is required"),
+    imageUrl: z.string().url("Must be a valid URL").optional().or(z.literal("")),
+    shopUrl: z.string().url("Must be a valid URL").optional().or(z.literal("")),
+    discountCode: z.string().optional(),
+    discountPercent: z.number().optional(), // no coerce — form handles conversion via valueAsNumber
+    launchDate: z.string().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.type === "DISCOUNT") {
+      if (!data.discountCode) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["discountCode"],
+          message: "Discount code is required",
+        });
+      }
+      if (data.discountPercent === undefined || Number.isNaN(data.discountPercent)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["discountPercent"],
+          message: "Percent off is required",
+        });
+      }
+    }
+
+    if (data.type === "COMING_SOON") {
+      if (!data.launchDate) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["launchDate"],
+          message: "Launch date is required",
+        });
+      }
+    }
+
+    if (data.type !== "COMING_SOON" && !data.shopUrl) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["shopUrl"],
+        message: "Shop link is required",
+      });
+    }
+  });
+
+export type AnnouncementInput = z.infer<typeof AnnouncementSchema>;
+export type AnnouncementType = AnnouncementInput["type"];
 
 // variant replaces both sizeInputSchema and colorInputSchema
 const variantInputSchema = z.object({

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/libs/auth-guard";
 import { getOrderById } from "@/actions/order.action";
 import { Badge } from "@/components/ui/badge";
+import { OrderPrice } from "@/components/admin/order-price";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -12,13 +13,7 @@ const STATUS_STYLES: Record<string, string> = {
   DELIVERED: "bg-green-500/15 text-green-600 border-green-500/30",
   CANCELLED: "bg-red-500/15 text-red-600 border-red-500/30",
 };
-
-function money(n: number) {
-  return `$${n.toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
+const DEFAULT_STATUS_STYLE = "bg-muted text-muted-foreground border-muted";
 
 export default async function AdminOrderDetailPage({
   params,
@@ -67,7 +62,7 @@ export default async function AdminOrderDetailPage({
         </div>
         <Badge
           variant="outline"
-          className={STATUS_STYLES[order.status]}
+          className={STATUS_STYLES[order.status] ?? DEFAULT_STATUS_STYLE}
         >
           {order.status}
         </Badge>
@@ -123,13 +118,15 @@ export default async function AdminOrderDetailPage({
         <div className="grid gap-3">
           {order.orderItems.map((item) => (
             <div key={item.id} className="flex gap-3 items-center">
-              <div className="relative w-14 h-14 rounded-lg overflow-hidden border shrink-0">
-                <Image
-                  src={item.image}
-                  alt={item.name}
-                  fill
-                  className="object-cover"
-                />
+              <div className="relative w-14 h-14 rounded-lg overflow-hidden border shrink-0 bg-muted">
+                {item.image ? (
+                  <Image
+                    src={item.image}
+                    alt={item.name}
+                    fill
+                    className="object-cover"
+                  />
+                ) : null}
               </div>
               <div className="flex-1">
                 <p className="text-sm font-medium">{item.name}</p>
@@ -140,7 +137,7 @@ export default async function AdminOrderDetailPage({
                 </p>
               </div>
               <p className="text-sm font-medium">
-                {money(Number(item.price) * item.qty)}
+                <OrderPrice amount={Number(item.price) * item.qty} />
               </p>
             </div>
           ))}
@@ -151,19 +148,19 @@ export default async function AdminOrderDetailPage({
       <div className="border rounded-lg p-4 grid gap-2">
         <div className="flex justify-between text-sm">
           <span className="text-muted-foreground">Subtotal</span>
-          <span>{money(Number(order.itemsPrice))}</span>
+          <OrderPrice amount={Number(order.itemsPrice)} />
         </div>
         <div className="flex justify-between text-sm">
           <span className="text-muted-foreground">Shipping</span>
-          <span>{money(Number(order.shippingPrice))}</span>
+          <OrderPrice amount={Number(order.shippingPrice)} />
         </div>
         <div className="flex justify-between text-sm">
           <span className="text-muted-foreground">Tax</span>
-          <span>{money(Number(order.taxPrice))}</span>
+          <OrderPrice amount={Number(order.taxPrice)} />
         </div>
         <div className="flex justify-between font-semibold text-base pt-2 border-t">
           <span>Total</span>
-          <span>{money(Number(order.totalPrice))}</span>
+          <OrderPrice amount={Number(order.totalPrice)} />
         </div>
       </div>
     </div>

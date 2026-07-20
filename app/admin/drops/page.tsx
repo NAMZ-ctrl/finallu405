@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import NewDropForm from "./new-drop-form";
+import NewDropForm from "./announcement-form";
 import { requireAdmin } from "@/libs/auth-guard";
 
 export const metadata: Metadata = {
