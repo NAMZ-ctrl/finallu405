@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 import "@/app/globals.css";
 import { ToggleProvider } from "@/components/providers/toggle";
+import { CurrencyProvider } from "@/context/currency-context";
 import { Toaster } from "@/components/ui/sonner";
 import { NextSSRPlugin } from "@uploadthing/react/next-ssr-plugin";
 import { extractRouterConfig } from "uploadthing/server";
@@ -57,7 +58,9 @@ export default function LandingLayout({
         <NextSSRPlugin routerConfig={extractRouterConfig(ourFileRouter)} />
         <Toaster position="top-center" />
         <div className="absolute z-20 min-h-full"></div>
-        <ToggleProvider>{children}</ToggleProvider>
+        <CurrencyProvider>
+          <ToggleProvider>{children}</ToggleProvider>
+        </CurrencyProvider>
       </body>
     </html>
   );

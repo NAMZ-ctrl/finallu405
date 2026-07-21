@@ -1,6 +1,5 @@
 import AdminSidebar from "@/components/admin/admin-sidebar";
-import AdminTopbar from "@/components/admin/admin-topbar";
-import { CurrencyProvider } from "@/context/currency-context";
+import AdminTopbar from "@/components/admin/admin-topbar";;
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/libs/auth-guard"
@@ -12,7 +11,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const initial = "A";
 
   return (
-    <CurrencyProvider>
       <div className="flex min-h-screen">
         <AdminSidebar />
         <div className="flex-1 flex flex-col min-w-0">
@@ -20,6 +18,5 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <main className="flex-1 p-6 overflow-y-auto min-w-0">{children}</main>
         </div>
       </div>
-    </CurrencyProvider>
   );
 }

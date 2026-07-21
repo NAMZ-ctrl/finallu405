@@ -135,6 +135,10 @@ export default function ShippingAddressForm({
     [stateIso],
   );
 
+  // Lagos is the only state where we offer a city dropdown; everywhere
+  // else the admin/user types the city manually.
+  const isLagos = stateName === "Lagos";
+
   useEffect(() => {
     form.setValue("city", "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -182,7 +186,11 @@ export default function ShippingAddressForm({
     }
     setIsProcessing(true);
     try {
-      const orderRes = await createOrder(data, searchParams, currentShippingPrice);
+      const orderRes = await createOrder(
+        data,
+        searchParams,
+        currentShippingPrice,
+      );
       if (!orderRes.success || !orderRes.orderId) {
         toast.error(orderRes.message ?? "Could not create order");
         setIsProcessing(false);
@@ -210,6 +218,9 @@ export default function ShippingAddressForm({
           <h2 className="text-base font-semibold">Contact</h2>
           <p className="text-xs text-muted-foreground">
             Your order confirmation will be sent here.
+          </p>
+          <p className="text-[11px] text-muted-foreground/70">
+            Don&apos;t see it? Check your spam or promotions folder.
           </p>
         </div>
 
@@ -298,11 +309,7 @@ export default function ShippingAddressForm({
           control={form.control}
           render={({ field }) => (
             <Input label="Apartment, suite, unit (optional)">
-              <input
-                {...field}
-                placeholder="Flat 4B"
-                className={inputClass}
-              />
+              <input {...field} placeholder="Flat 4B" className={inputClass} />
             </Input>
           )}
         />
@@ -338,7 +345,7 @@ export default function ShippingAddressForm({
             name="city"
             control={form.control}
             render={({ field, fieldState }) =>
-              cities.length > 0 ? (
+              isLagos && cities.length > 0 ? (
                 <SelectInput
                   label="City"
                   error={fieldState.error?.message}
@@ -370,12 +377,11 @@ export default function ShippingAddressForm({
           name="postalCode"
           control={form.control}
           render={({ field, fieldState }) => (
-            <Input label="Postal code (optional)" error={fieldState.error?.message}>
-              <input
-                {...field}
-                placeholder="100001"
-                className={inputClass}
-              />
+            <Input
+              label="Postal code (optional)"
+              error={fieldState.error?.message}
+            >
+              <input {...field} placeholder="100001" className={inputClass} />
             </Input>
           )}
         />

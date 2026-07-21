@@ -1,3 +1,4 @@
+// components/product/filter-bar.tsx
 "use client";
 
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
@@ -9,6 +10,7 @@ interface FilterBarProps {
   globalMin: number;
   globalMax: number;
   activeFilters: number;
+  itemCount: number;
   currentParams: {
     category?: string;
     availability?: string;
@@ -22,6 +24,7 @@ export default function FilterBar({
   globalMin,
   globalMax,
   activeFilters,
+  itemCount,
   currentParams,
 }: FilterBarProps) {
   const router = useRouter();
@@ -90,18 +93,16 @@ export default function FilterBar({
   const priceIsActive =
     currentParams.minPrice !== undefined || currentParams.maxPrice !== undefined;
 
-  // shared pill style
-  const pill = (active: boolean) =>
-    `h-9 px-4 flex items-center gap-1.5 rounded-full border text-sm font-medium transition-all duration-200 cursor-pointer select-none
-    ${active
-      ? "bg-foreground text-background border-foreground"
-      : "bg-background text-foreground border-border hover:border-foreground/30"
-    }`;
+  // Text-only trigger style — bold label + chevron, no border/pill background.
+  const trigger = (active: boolean) =>
+    `flex items-center gap-1.5 text-[15px] font-bold text-foreground cursor-pointer select-none
+    hover:opacity-70 transition-opacity duration-150
+    ${active ? "underline underline-offset-4 decoration-2" : ""}`;
 
   return (
     <div className="flex flex-col gap-3">
       {/* controls row */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-6">
 
         {/* category */}
         <div className="relative">
@@ -109,7 +110,7 @@ export default function FilterBar({
             value={currentParams.category ?? ""}
             onChange={(e) => updateParam("category", e.target.value || null)}
             disabled={isPending}
-            className={`${pill(!!currentParams.category)} appearance-none pr-8 pl-4`}
+            className={`${trigger(!!currentParams.category)} appearance-none bg-transparent pr-5`}
           >
             <option value="">Category</option>
             {categories.map((cat) => (
@@ -118,7 +119,7 @@ export default function FilterBar({
               </option>
             ))}
           </select>
-          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-3.5 opacity-50" />
+          <ChevronDown className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 size-4" strokeWidth={2.5} />
         </div>
 
         {/* availability */}
@@ -127,13 +128,13 @@ export default function FilterBar({
             value={currentParams.availability ?? ""}
             onChange={(e) => updateParam("availability", e.target.value || null)}
             disabled={isPending}
-            className={`${pill(!!currentParams.availability)} appearance-none pr-8 pl-4`}
+            className={`${trigger(!!currentParams.availability)} appearance-none bg-transparent pr-5`}
           >
             <option value="">Availability</option>
             <option value="in_stock">In stock</option>
             <option value="out_of_stock">Out of stock</option>
           </select>
-          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-3.5 opacity-50" />
+          <ChevronDown className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 size-4" strokeWidth={2.5} />
         </div>
 
         {/* price */}
@@ -142,19 +143,20 @@ export default function FilterBar({
             type="button"
             onClick={() => setPriceOpen((o) => !o)}
             disabled={isPending}
-            className={pill(priceIsActive)}
+            className={trigger(priceIsActive)}
           >
             {priceIsActive
               ? `${fmt(priceRange[0])} – ${fmt(priceRange[1])}`
               : "Price"}
             <ChevronDown
-              className={`size-3.5 opacity-50 transition-transform duration-200 ${priceOpen ? "rotate-180" : ""}`}
+              className={`size-4 transition-transform duration-200 ${priceOpen ? "rotate-180" : ""}`}
+              strokeWidth={2.5}
             />
           </button>
 
           {/* price dropdown */}
           <div
-            className={`absolute top-full mt-2 left-0 z-30 w-64 bg-background border border-border rounded-2xl shadow-xl p-5
+            className={`absolute top-full mt-3 left-0 z-30 w-64 bg-background border border-border rounded-2xl shadow-xl p-5
               transition-all duration-200 origin-top-left
               ${priceOpen ? "opacity-100 scale-100 pointer-events-auto" : "opacity-0 scale-95 pointer-events-none"}`}
           >
@@ -221,18 +223,13 @@ export default function FilterBar({
           </div>
         </div>
 
-        {/* divider */}
-        {activeFilters > 0 && (
-          <div className="w-px h-5 bg-border mx-1" />
-        )}
-
         {/* clear all */}
         {activeFilters > 0 && (
           <button
             type="button"
             onClick={clearAll}
             disabled={isPending}
-            className="h-9 px-3 flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+            className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
             <X className="size-3.5" />
             Clear
@@ -241,12 +238,17 @@ export default function FilterBar({
 
         {/* loading indicator */}
         {isPending && (
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground ml-1">
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span className="w-1 h-1 rounded-full bg-muted-foreground animate-bounce [animation-delay:0ms]" />
             <span className="w-1 h-1 rounded-full bg-muted-foreground animate-bounce [animation-delay:150ms]" />
             <span className="w-1 h-1 rounded-full bg-muted-foreground animate-bounce [animation-delay:300ms]" />
           </div>
         )}
+
+        {/* item count — pushed to the far right, replaces the old page header */}
+        <span className="ml-auto text-sm text-muted-foreground shrink-0">
+          {itemCount} {itemCount === 1 ? "item" : "items"}
+        </span>
       </div>
 
       {/* active filter chips */}

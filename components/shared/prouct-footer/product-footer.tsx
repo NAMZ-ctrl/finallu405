@@ -22,7 +22,7 @@ export default function ProductFooter() {
 
   return (
     <footer className="border-t border-border">
-      <div className="max-w-screen-xl mx-auto px-4 py-10 grid gap-10 sm:grid-cols-2 sm:items-start">
+      <div className="px-4 sm:px-6 py-10 grid gap-10 sm:grid-cols-2 sm:items-start">
         {/* left — brand + legal */}
         <div className="grid gap-4">
           <div>

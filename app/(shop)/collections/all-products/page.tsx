@@ -1,3 +1,4 @@
+// app/collections/all-products/page.tsx
 import { getFilteredProducts, getProductCategories } from "@/actions/products.actions";
 import EachProduct from "@/components/product/each-product";
 import FilterBar from "@/components/product/filter-bar";
@@ -45,21 +46,14 @@ export default async function AllProductsPage({
   ].filter(Boolean).length;
 
   return (
-    <section className="min-h-dvh sm:min-h-0 px-4 py-8 max-w-screen-xl mx-auto">
-      <div className="flex items-baseline justify-between mb-6">
-        <h1 className="text-xl font-semibold tracking-tight">All products</h1>
-        <span className="text-sm text-muted-foreground">
-          {allProducts.length}{" "}
-          {allProducts.length === 1 ? "product" : "products"}
-        </span>
-      </div>
-
+    <section className="min-h-dvh sm:min-h-0 px-4 sm:px-6 py-8">
       <FilterBar
         categories={categories}
         globalMin={globalMin}
         globalMax={globalMax}
         activeFilters={activeFilters}
         currentParams={params}
+        itemCount={allProducts.length}
       />
 
       {allProducts.length === 0 ? (
