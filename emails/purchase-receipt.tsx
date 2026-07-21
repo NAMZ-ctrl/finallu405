@@ -123,7 +123,7 @@ export default function PurchaseReceiptEmail({
           <Hr style={{ margin: "24px 0", borderColor: "#eee" }} />
 
           <Text style={{ fontSize: "12px", color: "#999", textAlign: "center" }}>
-            Questions about your order? Reply to this email and we'll help you out.
+            Questions about your order? send message to this email {`${process.env.STORE_OWNER_EMAIL}`}.
           </Text>
         </Container>
       </Body>
