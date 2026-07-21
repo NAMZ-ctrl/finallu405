@@ -27,8 +27,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Loader } from "lucide-react";
+import { Loader, X } from "lucide-react";
 import { toast } from "sonner";
+import { UploadDropzone } from "@/libs/uploadthing";
+import Image from "next/image";
 
 const CONFIG: Record<
   AnnouncementType,
@@ -101,6 +103,35 @@ const EMPTY_VALUES: AnnouncementInput = {
   launchDate: "",
 };
 
+const inputClass =
+  "w-full border border-border rounded-lg px-3 py-2 text-sm bg-background text-foreground placeholder:text-muted-foreground outline-none focus:border-foreground transition-colors";
+
+const dropzoneAppearance = {
+  container: "border border-dashed border-border rounded-lg py-6",
+  label: "text-foreground text-sm font-medium",
+  allowedContent: "text-muted-foreground text-xs",
+  button:
+    "bg-black text-white hover:bg-neutral-800 rounded-lg px-4 py-2 text-sm font-medium",
+};
+
+function Field({
+  label,
+  error,
+  children,
+}: {
+  label: string;
+  error?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid gap-1.5">
+      <label className="text-sm font-medium text-foreground">{label}</label>
+      {children}
+      {error && <p className="text-xs text-destructive">{error}</p>}
+    </div>
+  );
+}
+
 export default function AnnouncementForm() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -111,6 +142,7 @@ export default function AnnouncementForm() {
   });
 
   const type = form.watch("type");
+  const imageUrl = form.watch("imageUrl");
   const config = CONFIG[type];
 
   const onValid = () => setShowConfirm(true);
@@ -132,9 +164,9 @@ export default function AnnouncementForm() {
 
   return (
     <>
-      <form onSubmit={form.handleSubmit(onValid)} className="grid gap-4">
-        <div className="grid gap-1">
-          <label className="text-sm font-medium">Announcement type</label>
+      <form onSubmit={form.handleSubmit(onValid)} className="grid gap-5 max-w-xl">
+        {/* type */}
+        <Field label="Announcement type">
           <Select
             value={type}
             onValueChange={(v) => form.setValue("type", v as AnnouncementType)}
@@ -150,101 +182,133 @@ export default function AnnouncementForm() {
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </Field>
 
-        <div className="grid gap-1">
-          <label className="text-sm font-medium">{config.titleLabel}</label>
+        {/* title */}
+        <Field
+          label={config.titleLabel}
+          error={form.formState.errors.title?.message}
+        >
           <input
             {...form.register("title")}
             placeholder={config.titlePlaceholder}
-            className="border rounded-lg px-3 py-2 text-sm"
+            className={inputClass}
           />
-          {form.formState.errors.title && (
-            <p className="text-xs text-destructive">{form.formState.errors.title.message}</p>
-          )}
-        </div>
+        </Field>
 
-        <div className="grid gap-1">
-          <label className="text-sm font-medium">Description</label>
+        {/* description */}
+        <Field
+          label="Description"
+          error={form.formState.errors.description?.message}
+        >
           <textarea
             {...form.register("description")}
             placeholder={config.descriptionPlaceholder}
-            className="border rounded-lg px-3 py-2 text-sm"
+            className={`${inputClass} resize-y`}
             rows={3}
           />
-          {form.formState.errors.description && (
-            <p className="text-xs text-destructive">{form.formState.errors.description.message}</p>
-          )}
-        </div>
+        </Field>
 
+        {/* discount fields */}
         {config.showDiscountFields && (
           <div className="grid grid-cols-2 gap-4">
-            <div className="grid gap-1">
-              <label className="text-sm font-medium">Discount code</label>
+            <Field
+              label="Discount code"
+              error={form.formState.errors.discountCode?.message}
+            >
               <input
                 {...form.register("discountCode")}
                 placeholder="SAVE20"
-                className="border rounded-lg px-3 py-2 text-sm"
+                className={inputClass}
               />
-              {form.formState.errors.discountCode && (
-                <p className="text-xs text-destructive">{form.formState.errors.discountCode.message}</p>
-              )}
-            </div>
-            <div className="grid gap-1">
-              <label className="text-sm font-medium">Percent off</label>
+            </Field>
+            <Field
+              label="Percent off"
+              error={form.formState.errors.discountPercent?.message}
+            >
               <input
                 type="number"
                 {...form.register("discountPercent", { valueAsNumber: true })}
                 placeholder="20"
-                className="border rounded-lg px-3 py-2 text-sm"
+                className={inputClass}
               />
-              {form.formState.errors.discountPercent && (
-                <p className="text-xs text-destructive">{form.formState.errors.discountPercent.message}</p>
-              )}
-            </div>
+            </Field>
           </div>
         )}
 
+        {/* launch date */}
         {config.showLaunchDate && (
-          <div className="grid gap-1">
-            <label className="text-sm font-medium">Launch date</label>
+          <Field
+            label="Launch date"
+            error={form.formState.errors.launchDate?.message}
+          >
             <input
               type="date"
               {...form.register("launchDate")}
-              className="border rounded-lg px-3 py-2 text-sm"
+              className={inputClass}
             />
-            {form.formState.errors.launchDate && (
-              <p className="text-xs text-destructive">{form.formState.errors.launchDate.message}</p>
-            )}
-          </div>
+          </Field>
         )}
 
-        <div className="grid gap-1">
-          <label className="text-sm font-medium">Image URL</label>
-          <input
-            {...form.register("imageUrl")}
-            placeholder="https://..."
-            className="border rounded-lg px-3 py-2 text-sm"
-          />
-          {form.formState.errors.imageUrl && (
-            <p className="text-xs text-destructive">{form.formState.errors.imageUrl.message}</p>
+        {/* image — UploadThing instead of URL input */}
+        <Field
+          label="Announcement image"
+          error={form.formState.errors.imageUrl?.message}
+        >
+          {imageUrl ? (
+            <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-border bg-muted">
+              <Image
+                src={imageUrl}
+                alt="Announcement image"
+                fill
+                className="object-cover"
+              />
+              <button
+                type="button"
+                onClick={() => form.setValue("imageUrl", "")}
+                className="absolute top-2 right-2 w-7 h-7 rounded-full bg-background border border-border flex items-center justify-center hover:bg-destructive hover:text-destructive-foreground transition-colors"
+              >
+                <X className="size-3.5" />
+              </button>
+            </div>
+          ) : (
+            <UploadDropzone
+              endpoint="imageUploader"
+              appearance={dropzoneAppearance}
+              onClientUploadComplete={(res) => {
+                const url = res?.[0]?.appUrl ?? res?.[0]?.url;
+                if (url) {
+                  form.setValue("imageUrl", url);
+                  toast.success("Image uploaded");
+                } else {
+                  toast.error("Upload completed but no URL returned");
+                }
+              }}
+              onUploadError={(error) => {
+                toast.error(`Upload failed: ${error.message}`);
+              }}
+            />
           )}
-        </div>
+        </Field>
 
-        <div className="grid gap-1">
-          <label className="text-sm font-medium">{config.shopUrlLabel}</label>
+        {/* shop url */}
+        <Field
+          label={config.shopUrlLabel}
+          error={form.formState.errors.shopUrl?.message}
+        >
           <input
             {...form.register("shopUrl")}
-            placeholder="https://405.com/products/..."
-            className="border rounded-lg px-3 py-2 text-sm"
+            placeholder="https://405rewritetheworld.xyz/products/..."
+            className={inputClass}
           />
-          {form.formState.errors.shopUrl && (
-            <p className="text-xs text-destructive">{form.formState.errors.shopUrl.message}</p>
-          )}
-        </div>
+        </Field>
 
         <Button type="submit" disabled={isPending} className="w-fit">
-          {isPending ? <Loader className="size-4 animate-spin" /> : `Send ${config.label} announcement`}
+          {isPending ? (
+            <Loader className="size-4 animate-spin" />
+          ) : (
+            `Send ${config.label} announcement`
+          )}
         </Button>
       </form>
 
@@ -253,8 +317,10 @@ export default function AnnouncementForm() {
           <AlertDialogHeader>
             <AlertDialogTitle>Send this to every subscriber?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will email everyone on your subscriber list to {config.dialogVerb}:{" "}
-              <strong>&ldquo;{form.getValues("title")}&rdquo;</strong>. This action can&apos;t be undone once sent.
+              This will email everyone on your subscriber list to{" "}
+              {config.dialogVerb}:{" "}
+              <strong>&ldquo;{form.getValues("title")}&rdquo;</strong>. This
+              action can&apos;t be undone once sent.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

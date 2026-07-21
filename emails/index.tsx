@@ -285,6 +285,9 @@ export const sendNewOrderNotification = async ({ orderId }: { orderId: string })
             size: item.size,
             color: item.color,
           }))}
+          itemsPrice={Number(order.itemsPrice)}
+          shippingPrice={Number(order.shippingPrice)}
+          taxPrice={Number(order.taxPrice)}
           totalPrice={Number(order.totalPrice)}
           shippingAddress={shippingAddress}
           adminOrderUrl={`${process.env.NEXT_PUBLIC_APP_URL}/admin/orders`}

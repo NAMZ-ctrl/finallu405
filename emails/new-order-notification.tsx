@@ -24,6 +24,9 @@ interface NewOrderNotificationEmailProps {
   orderId: string;
   guestEmail: string;
   items: OrderItemForEmail[];
+  itemsPrice: number;
+  shippingPrice: number;
+  taxPrice: number;
   totalPrice: number;
   shippingAddress: {
     firstName: string;
@@ -45,6 +48,9 @@ export default function NewOrderNotificationEmail({
   orderId,
   guestEmail,
   items,
+  itemsPrice,
+  shippingPrice,
+  taxPrice,
   totalPrice,
   shippingAddress,
   adminOrderUrl,
@@ -84,6 +90,21 @@ export default function NewOrderNotificationEmail({
           <Hr style={{ margin: "20px 0", borderColor: "#eee" }} />
 
           <Row>
+            <Column><Text style={{ fontSize: "13px", color: "#666" }}>Subtotal</Text></Column>
+            <Column align="right"><Text style={{ fontSize: "13px" }}>{money(itemsPrice)}</Text></Column>
+          </Row>
+          <Row>
+            <Column><Text style={{ fontSize: "13px", color: "#666" }}>Shipping</Text></Column>
+            <Column align="right"><Text style={{ fontSize: "13px" }}>{money(shippingPrice)}</Text></Column>
+          </Row>
+          {taxPrice > 0 && (
+            <Row>
+              <Column><Text style={{ fontSize: "13px", color: "#666" }}>Tax</Text></Column>
+              <Column align="right"><Text style={{ fontSize: "13px" }}>{money(taxPrice)}</Text></Column>
+            </Row>
+          )}
+
+          <Row style={{ marginTop: "8px" }}>
             <Column><Text style={{ fontSize: "15px", fontWeight: "bold" }}>Total</Text></Column>
             <Column align="right"><Text style={{ fontSize: "15px", fontWeight: "bold" }}>{money(totalPrice)}</Text></Column>
           </Row>

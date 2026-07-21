@@ -114,3 +114,54 @@ export async function updateProduct(data: z.infer<typeof updateProductSchema>) {
     return { success: false, message: "Something went wrong" };
   }
 }
+
+// get all distinct categories for the filter dropdown
+export async function getProductCategories(): Promise<string[]> {
+  const results = await prisma.product.findMany({
+    select: { category: true },
+    distinct: ["category"],
+    orderBy: { category: "asc" },
+  });
+  return results.map((r) => r.category);
+}
+
+// filtered product fetch for the shop page
+export async function getFilteredProducts({
+  category,
+  availability,
+  minPrice,
+  maxPrice,
+}: {
+  category?: string;
+  availability?: string;
+  minPrice?: number;
+  maxPrice?: number;
+}) {
+  const where: any = {};
+
+  if (category) {
+    where.category = { equals: category, mode: "insensitive" };
+  }
+
+  if (minPrice !== undefined || maxPrice !== undefined) {
+    where.price = {
+      ...(minPrice !== undefined && { gte: minPrice }),
+      ...(maxPrice !== undefined && { lte: maxPrice }),
+    };
+  }
+
+  // availability filter — check against variants stock
+  if (availability === "in_stock") {
+    where.variants = { some: { quantity: { gt: 0 } } };
+  } else if (availability === "out_of_stock") {
+    where.variants = { every: { quantity: { lte: 0 } } };
+  }
+
+  const products = await prisma.product.findMany({
+    where,
+    orderBy: { createdAt: "desc" },
+    include: { variants: true },
+  });
+
+  return products;
+}

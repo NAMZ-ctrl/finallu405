@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Search, ExternalLink, LogOut } from "lucide-react";
+import { ExternalLink, LogOut } from "lucide-react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import {
@@ -11,6 +11,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { signOutUser } from "@/actions/user.action";
+import AdminSearch from "@/components/admin/admin-search";
+import NotificationBell from "@/components/admin/notification-bell";
 
 const titleMap: Record<string, string> = {
   "/admin": "Overview",
@@ -31,7 +33,6 @@ export default function AdminTopbar({ adminInitial }: { adminInitial: string }) 
       </div>
 
       <div className="flex items-center gap-3">
-        {/* View Store — hidden on mobile, moved into the avatar dropdown there */}
         <Link
           href="/collections/all-products"
           target="_blank"
@@ -41,15 +42,8 @@ export default function AdminTopbar({ adminInitial }: { adminInitial: string }) 
           <ExternalLink className="size-3" />
         </Link>
 
-        <div className="hidden sm:flex items-center gap-2 border border-border rounded-md px-2.5 py-1.5 text-xs text-muted-foreground w-40">
-          <Search className="size-3.5" />
-          Search...
-        </div>
-
-        <button className="relative w-8 h-8 rounded-md border border-border flex items-center justify-center text-muted-foreground hover:bg-muted transition-colors">
-          <Bell className="size-4" />
-          <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-destructive" />
-        </button>
+        <AdminSearch />
+        <NotificationBell />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -58,7 +52,6 @@ export default function AdminTopbar({ adminInitial }: { adminInitial: string }) 
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
-            {/* only visible in the menu on mobile — desktop already has the standalone link */}
             <DropdownMenuItem asChild className="sm:hidden">
               <Link href="/collections/all-products" target="_blank" className="flex items-center gap-2">
                 <ExternalLink className="size-3.5" />

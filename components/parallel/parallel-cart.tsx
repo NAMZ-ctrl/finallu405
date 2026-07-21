@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { removeItemFromCart, increaseQty } from "@/actions/cart.action";
 import { Button } from "@/components/ui/button";
@@ -10,11 +9,20 @@ import Link from "next/link";
 import { InsertCart } from "@/libs/validators";
 import { formatCurrency } from "@/libs/helper";
 
-export default function ParallelCart({ cart }: { cart?: InsertCart }) {
-  const router = useRouter();
+interface ParallelCartProps {
+  cart?: InsertCart;
+}
+
+export default function ParallelCart({ cart }: ParallelCartProps) {
   const [isPending, startTransition] = useTransition();
 
   const totalQty = cart?.items.reduce((a, c) => a + Number(c.qty), 0) ?? 0;
+
+  const handleCheckout = () => {
+    // hard navigation — guarantees the @modal slot fully tears down and
+    // checkout renders fresh, rather than risking a leftover modal
+    window.location.href = "/checkout";
+  };
 
   if (!cart || cart.items.length === 0) {
     return (
@@ -32,7 +40,6 @@ export default function ParallelCart({ cart }: { cart?: InsertCart }) {
 
   return (
     <>
-      {/* scrollable items */}
       <div className="flex-1 overflow-y-auto divide-y divide-border">
         {cart.items.map((item) => (
           <div
@@ -120,7 +127,6 @@ export default function ParallelCart({ cart }: { cart?: InsertCart }) {
         ))}
       </div>
 
-      {/* sticky footer summary */}
       <div className="border-t border-border px-5 py-4 space-y-2 bg-background">
         <div className="flex justify-between text-sm text-muted-foreground">
           <span>
@@ -150,19 +156,9 @@ export default function ParallelCart({ cart }: { cart?: InsertCart }) {
           <span>{formatCurrency(Number(cart.totalPrice))}</span>
         </div>
 
-        <Button
-          className="w-full mt-1"
-          disabled={isPending}
-          onClick={() => startTransition(() => router.push("/checkout"))}
-        >
-          {isPending ? (
-            <Loader className="size-4 animate-spin" />
-          ) : (
-            <>
-              Proceed to checkout
-              <ArrowRight className="size-4 ml-1" />
-            </>
-          )}
+        <Button className="w-full mt-1" onClick={handleCheckout}>
+          Proceed to checkout
+          <ArrowRight className="size-4 ml-1" />
         </Button>
       </div>
     </>

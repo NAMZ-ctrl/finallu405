@@ -27,7 +27,7 @@ export default function EachProduct({
     setIsNavigating(true);
     setTimeout(() => {
       router.push(`/products/${product.slug}`);
-    }, 200); // matches the transition duration below
+    }, 200);
   };
 
   return (
@@ -43,16 +43,13 @@ export default function EachProduct({
           src={product.images[0]}
           alt={product.name}
           fill
-          className="object-cover transition-transform duration-300 ease-out group-hover:scale-105 group-hover:-rotate-2"
+          className={`object-cover transition-transform duration-300 ease-out group-hover:scale-105 group-hover:-rotate-2
+            ${isOutOfStock ? "opacity-60" : ""}`}
           sizes="200px"
         />
 
         {isOutOfStock && (
-          <span
-            className="absolute top-3 right-3 bg-neutral-100 text-black text-xs font-semibold px-3 py-1.5 rounded-full
-              opacity-0 -translate-y-1 transition-all duration-200 ease-out
-              group-hover:opacity-100 group-hover:translate-y-0"
-          >
+          <span className="absolute top-2 right-2 bg-white/90 backdrop-blur-sm text-black text-[10px] font-semibold px-2.5 py-1 rounded-full shadow-sm">
             Sold out
           </span>
         )}
@@ -60,7 +57,11 @@ export default function EachProduct({
 
       {/* info */}
       <div className="pt-3">
-        <p className="text-sm font-bold text-foreground line-clamp-2">
+        <p
+          className={`text-sm font-bold line-clamp-2 ${
+            isOutOfStock ? "text-muted-foreground" : "text-foreground"
+          }`}
+        >
           {product.name.toUpperCase()}
         </p>
 
@@ -69,12 +70,20 @@ export default function EachProduct({
             <p className="text-sm text-muted-foreground line-through">
               ₦{Number(product.price).toLocaleString()}
             </p>
-            <p className="text-sm font-semibold text-foreground">
+            <p
+              className={`text-sm font-semibold ${
+                isOutOfStock ? "text-muted-foreground" : "text-foreground"
+              }`}
+            >
               ₦{discountedPrice.toLocaleString()}
             </p>
           </div>
         ) : (
-          <p className="text-sm text-foreground mt-1">
+          <p
+            className={`text-sm mt-1 ${
+              isOutOfStock ? "text-muted-foreground" : "text-foreground"
+            }`}
+          >
             ₦{Number(product.price).toLocaleString()}
           </p>
         )}
