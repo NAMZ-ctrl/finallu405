@@ -55,6 +55,8 @@ export type OrderMinAggregateOutputType = {
   isDelivered: boolean | null
   deliveredAt: Date | null
   status: $Enums.OrderStatus | null
+  expiresAt: Date | null
+  stockReleased: boolean | null
   createdAt: Date | null
 }
 
@@ -73,6 +75,8 @@ export type OrderMaxAggregateOutputType = {
   isDelivered: boolean | null
   deliveredAt: Date | null
   status: $Enums.OrderStatus | null
+  expiresAt: Date | null
+  stockReleased: boolean | null
   createdAt: Date | null
 }
 
@@ -93,6 +97,8 @@ export type OrderCountAggregateOutputType = {
   isDelivered: number
   deliveredAt: number
   status: number
+  expiresAt: number
+  stockReleased: number
   createdAt: number
   _all: number
 }
@@ -127,6 +133,8 @@ export type OrderMinAggregateInputType = {
   isDelivered?: true
   deliveredAt?: true
   status?: true
+  expiresAt?: true
+  stockReleased?: true
   createdAt?: true
 }
 
@@ -145,6 +153,8 @@ export type OrderMaxAggregateInputType = {
   isDelivered?: true
   deliveredAt?: true
   status?: true
+  expiresAt?: true
+  stockReleased?: true
   createdAt?: true
 }
 
@@ -165,6 +175,8 @@ export type OrderCountAggregateInputType = {
   isDelivered?: true
   deliveredAt?: true
   status?: true
+  expiresAt?: true
+  stockReleased?: true
   createdAt?: true
   _all?: true
 }
@@ -272,6 +284,8 @@ export type OrderGroupByOutputType = {
   isDelivered: boolean
   deliveredAt: Date | null
   status: $Enums.OrderStatus
+  expiresAt: Date | null
+  stockReleased: boolean
   createdAt: Date
   _count: OrderCountAggregateOutputType | null
   _avg: OrderAvgAggregateOutputType | null
@@ -315,6 +329,8 @@ export type OrderWhereInput = {
   isDelivered?: Prisma.BoolFilter<"Order"> | boolean
   deliveredAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
   status?: Prisma.EnumOrderStatusFilter<"Order"> | $Enums.OrderStatus
+  expiresAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
+  stockReleased?: Prisma.BoolFilter<"Order"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   orderItems?: Prisma.OrderItemListRelationFilter
@@ -337,6 +353,8 @@ export type OrderOrderByWithRelationInput = {
   isDelivered?: Prisma.SortOrder
   deliveredAt?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
+  expiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  stockReleased?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
   orderItems?: Prisma.OrderItemOrderByRelationAggregateInput
@@ -362,6 +380,8 @@ export type OrderWhereUniqueInput = Prisma.AtLeast<{
   isDelivered?: Prisma.BoolFilter<"Order"> | boolean
   deliveredAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
   status?: Prisma.EnumOrderStatusFilter<"Order"> | $Enums.OrderStatus
+  expiresAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
+  stockReleased?: Prisma.BoolFilter<"Order"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   orderItems?: Prisma.OrderItemListRelationFilter
@@ -384,6 +404,8 @@ export type OrderOrderByWithAggregationInput = {
   isDelivered?: Prisma.SortOrder
   deliveredAt?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
+  expiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  stockReleased?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.OrderCountOrderByAggregateInput
   _avg?: Prisma.OrderAvgOrderByAggregateInput
@@ -412,6 +434,8 @@ export type OrderScalarWhereWithAggregatesInput = {
   isDelivered?: Prisma.BoolWithAggregatesFilter<"Order"> | boolean
   deliveredAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Order"> | Date | string | null
   status?: Prisma.EnumOrderStatusWithAggregatesFilter<"Order"> | $Enums.OrderStatus
+  expiresAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Order"> | Date | string | null
+  stockReleased?: Prisma.BoolWithAggregatesFilter<"Order"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Order"> | Date | string
 }
 
@@ -431,6 +455,8 @@ export type OrderCreateInput = {
   isDelivered?: boolean
   deliveredAt?: Date | string | null
   status?: $Enums.OrderStatus
+  expiresAt?: Date | string | null
+  stockReleased?: boolean
   createdAt?: Date | string
   user?: Prisma.UserCreateNestedOneWithoutOrdersInput
   orderItems?: Prisma.OrderItemCreateNestedManyWithoutOrderInput
@@ -453,6 +479,8 @@ export type OrderUncheckedCreateInput = {
   isDelivered?: boolean
   deliveredAt?: Date | string | null
   status?: $Enums.OrderStatus
+  expiresAt?: Date | string | null
+  stockReleased?: boolean
   createdAt?: Date | string
   orderItems?: Prisma.OrderItemUncheckedCreateNestedManyWithoutOrderInput
 }
@@ -473,6 +501,8 @@ export type OrderUpdateInput = {
   isDelivered?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  stockReleased?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneWithoutOrdersNestedInput
   orderItems?: Prisma.OrderItemUpdateManyWithoutOrderNestedInput
@@ -495,6 +525,8 @@ export type OrderUncheckedUpdateInput = {
   isDelivered?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  stockReleased?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   orderItems?: Prisma.OrderItemUncheckedUpdateManyWithoutOrderNestedInput
 }
@@ -516,6 +548,8 @@ export type OrderCreateManyInput = {
   isDelivered?: boolean
   deliveredAt?: Date | string | null
   status?: $Enums.OrderStatus
+  expiresAt?: Date | string | null
+  stockReleased?: boolean
   createdAt?: Date | string
 }
 
@@ -535,6 +569,8 @@ export type OrderUpdateManyMutationInput = {
   isDelivered?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  stockReleased?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -555,6 +591,8 @@ export type OrderUncheckedUpdateManyInput = {
   isDelivered?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  stockReleased?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -585,6 +623,8 @@ export type OrderCountOrderByAggregateInput = {
   isDelivered?: Prisma.SortOrder
   deliveredAt?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  expiresAt?: Prisma.SortOrder
+  stockReleased?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -610,6 +650,8 @@ export type OrderMaxOrderByAggregateInput = {
   isDelivered?: Prisma.SortOrder
   deliveredAt?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  expiresAt?: Prisma.SortOrder
+  stockReleased?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -628,6 +670,8 @@ export type OrderMinOrderByAggregateInput = {
   isDelivered?: Prisma.SortOrder
   deliveredAt?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  expiresAt?: Prisma.SortOrder
+  stockReleased?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -723,6 +767,8 @@ export type OrderCreateWithoutUserInput = {
   isDelivered?: boolean
   deliveredAt?: Date | string | null
   status?: $Enums.OrderStatus
+  expiresAt?: Date | string | null
+  stockReleased?: boolean
   createdAt?: Date | string
   orderItems?: Prisma.OrderItemCreateNestedManyWithoutOrderInput
 }
@@ -743,6 +789,8 @@ export type OrderUncheckedCreateWithoutUserInput = {
   isDelivered?: boolean
   deliveredAt?: Date | string | null
   status?: $Enums.OrderStatus
+  expiresAt?: Date | string | null
+  stockReleased?: boolean
   createdAt?: Date | string
   orderItems?: Prisma.OrderItemUncheckedCreateNestedManyWithoutOrderInput
 }
@@ -793,6 +841,8 @@ export type OrderScalarWhereInput = {
   isDelivered?: Prisma.BoolFilter<"Order"> | boolean
   deliveredAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
   status?: Prisma.EnumOrderStatusFilter<"Order"> | $Enums.OrderStatus
+  expiresAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
+  stockReleased?: Prisma.BoolFilter<"Order"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Order"> | Date | string
 }
 
@@ -812,6 +862,8 @@ export type OrderCreateWithoutOrderItemsInput = {
   isDelivered?: boolean
   deliveredAt?: Date | string | null
   status?: $Enums.OrderStatus
+  expiresAt?: Date | string | null
+  stockReleased?: boolean
   createdAt?: Date | string
   user?: Prisma.UserCreateNestedOneWithoutOrdersInput
 }
@@ -833,6 +885,8 @@ export type OrderUncheckedCreateWithoutOrderItemsInput = {
   isDelivered?: boolean
   deliveredAt?: Date | string | null
   status?: $Enums.OrderStatus
+  expiresAt?: Date | string | null
+  stockReleased?: boolean
   createdAt?: Date | string
 }
 
@@ -868,6 +922,8 @@ export type OrderUpdateWithoutOrderItemsInput = {
   isDelivered?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  stockReleased?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneWithoutOrdersNestedInput
 }
@@ -889,6 +945,8 @@ export type OrderUncheckedUpdateWithoutOrderItemsInput = {
   isDelivered?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  stockReleased?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -908,6 +966,8 @@ export type OrderCreateManyUserInput = {
   isDelivered?: boolean
   deliveredAt?: Date | string | null
   status?: $Enums.OrderStatus
+  expiresAt?: Date | string | null
+  stockReleased?: boolean
   createdAt?: Date | string
 }
 
@@ -927,6 +987,8 @@ export type OrderUpdateWithoutUserInput = {
   isDelivered?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  stockReleased?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   orderItems?: Prisma.OrderItemUpdateManyWithoutOrderNestedInput
 }
@@ -947,6 +1009,8 @@ export type OrderUncheckedUpdateWithoutUserInput = {
   isDelivered?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  stockReleased?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   orderItems?: Prisma.OrderItemUncheckedUpdateManyWithoutOrderNestedInput
 }
@@ -967,6 +1031,8 @@ export type OrderUncheckedUpdateManyWithoutUserInput = {
   isDelivered?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  stockReleased?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -1018,6 +1084,8 @@ export type OrderSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   isDelivered?: boolean
   deliveredAt?: boolean
   status?: boolean
+  expiresAt?: boolean
+  stockReleased?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.Order$userArgs<ExtArgs>
   orderItems?: boolean | Prisma.Order$orderItemsArgs<ExtArgs>
@@ -1041,6 +1109,8 @@ export type OrderSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   isDelivered?: boolean
   deliveredAt?: boolean
   status?: boolean
+  expiresAt?: boolean
+  stockReleased?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.Order$userArgs<ExtArgs>
 }, ExtArgs["result"]["order"]>
@@ -1062,6 +1132,8 @@ export type OrderSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   isDelivered?: boolean
   deliveredAt?: boolean
   status?: boolean
+  expiresAt?: boolean
+  stockReleased?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.Order$userArgs<ExtArgs>
 }, ExtArgs["result"]["order"]>
@@ -1083,10 +1155,12 @@ export type OrderSelectScalar = {
   isDelivered?: boolean
   deliveredAt?: boolean
   status?: boolean
+  expiresAt?: boolean
+  stockReleased?: boolean
   createdAt?: boolean
 }
 
-export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "guestEmail" | "accessToken" | "shippingAddress" | "paymentMethod" | "paymentResult" | "itemsPrice" | "shippingPrice" | "taxPrice" | "totalPrice" | "isPaid" | "paidAt" | "isDelivered" | "deliveredAt" | "status" | "createdAt", ExtArgs["result"]["order"]>
+export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "guestEmail" | "accessToken" | "shippingAddress" | "paymentMethod" | "paymentResult" | "itemsPrice" | "shippingPrice" | "taxPrice" | "totalPrice" | "isPaid" | "paidAt" | "isDelivered" | "deliveredAt" | "status" | "expiresAt" | "stockReleased" | "createdAt", ExtArgs["result"]["order"]>
 export type OrderInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.Order$userArgs<ExtArgs>
   orderItems?: boolean | Prisma.Order$orderItemsArgs<ExtArgs>
@@ -1122,6 +1196,8 @@ export type $OrderPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     isDelivered: boolean
     deliveredAt: Date | null
     status: $Enums.OrderStatus
+    expiresAt: Date | null
+    stockReleased: boolean
     createdAt: Date
   }, ExtArgs["result"]["order"]>
   composites: {}
@@ -1564,6 +1640,8 @@ export interface OrderFieldRefs {
   readonly isDelivered: Prisma.FieldRef<"Order", 'Boolean'>
   readonly deliveredAt: Prisma.FieldRef<"Order", 'DateTime'>
   readonly status: Prisma.FieldRef<"Order", 'OrderStatus'>
+  readonly expiresAt: Prisma.FieldRef<"Order", 'DateTime'>
+  readonly stockReleased: Prisma.FieldRef<"Order", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"Order", 'DateTime'>
 }
     

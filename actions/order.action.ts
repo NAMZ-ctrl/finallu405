@@ -9,8 +9,8 @@ import { Prisma } from "@/prisma/app/generated/prisma/client";
 import { revalidatePath } from "next/cache";
 import { sendPurchaseReceipt, sendNewOrderNotification } from "@/emails/index";
 
-
 const PAGE_SIZE = 10;
+const RESERVATION_MINUTES = 20;
 
 export async function createOrder(
   shippingAddress: ShippingAddress,
@@ -21,12 +21,13 @@ export async function createOrder(
     size?: string;
     color?: string;
   },
-  shippingPrice?: number, // ← add this
+  shippingPrice?: number,
 ) {
   try {
     const checkoutData = await getCheckoutData({
       ...(buyNowParams ?? {}),
-      shippingPrice: shippingPrice !== undefined ? String(shippingPrice) : undefined,
+      shippingPrice:
+        shippingPrice !== undefined ? String(shippingPrice) : undefined,
     });
 
     if (!checkoutData)
@@ -55,12 +56,43 @@ export async function createOrder(
     }
 
     const insertedOrderId = await prisma.$transaction(async (tx) => {
+      // reserve stock FIRST — if anything is out of stock, this throws
+      // and the whole transaction rolls back, so no order/order-items
+      // ever get created for something that can't actually be fulfilled
+      for (const item of checkoutData.items) {
+        const product = await tx.product.findUnique({
+          where: { id: item.productId },
+          select: { slug: true },
+        });
+        if (!product) throw new Error(`OUT_OF_STOCK:${item.name}`);
+
+        const variant = await tx.variant.findFirst({
+          where: {
+            product_id: product.slug,
+            size: item.size,
+            color: item.color ?? null,
+          },
+        });
+
+        if (!variant || variant.quantity < item.qty) {
+          throw new Error(`OUT_OF_STOCK:${item.name}`);
+        }
+
+        await tx.variant.update({
+          where: { id: variant.id },
+          data: { quantity: { decrement: item.qty } },
+        });
+      }
+
       const order = await tx.order.create({
         data: {
           ...orderObject.data,
           guestEmail: shippingAddress.email,
-          shippingAddress:
-            orderObject.data.shippingAddress as unknown as Prisma.InputJsonValue,
+          shippingAddress: orderObject.data
+            .shippingAddress as unknown as Prisma.InputJsonValue,
+          // unpaid orders auto-release their stock hold after this window —
+          // see the cron job at app/api/cron/release-expired-orders
+          expiresAt: new Date(Date.now() + RESERVATION_MINUTES * 60 * 1000),
         },
       });
 
@@ -96,6 +128,16 @@ export async function createOrder(
       redirectTo: `/order/${insertedOrderId}?token=${order?.accessToken}`,
     };
   } catch (error) {
+    // stock ran out between checkout-page-load and hitting "Pay now" —
+    // surfaces a clear message instead of the generic fallback below
+    if (error instanceof Error && error.message.startsWith("OUT_OF_STOCK:")) {
+      const itemName = error.message.split(":")[1];
+      return {
+        success: false,
+        message: `${itemName} just sold out. Please remove it from your cart and try again.`,
+      };
+    }
+
     console.error("createOrder error:", error);
     return {
       success: false,
@@ -125,6 +167,99 @@ export async function getOrderById(orderId: string) {
   return order ?? null;
 }
 
+async function finalizeOrderPayment(
+  orderId: string,
+  paystackData: {
+    reference: string;
+    status: string;
+    channel: string;
+    amount: number;
+  },
+) {
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order) return { success: false, message: "Order not found" };
+
+  if (order.isPaid) {
+    return { success: true, message: "Order already marked as paid" };
+  }
+
+  // log any discrepancy for your records but never reject a payment
+  // Paystack already confirmed — the money has moved, rejecting here
+  // means the customer paid but their order never gets fulfilled
+  const expectedAmountInKobo = Math.round(Number(order.totalPrice) * 100);
+  if (paystackData.amount !== expectedAmountInKobo) {
+    console.warn(
+      `[AMOUNT DISCREPANCY] orderId: ${orderId} | ` +
+        `expected: ${expectedAmountInKobo} kobo | ` +
+        `received: ${paystackData.amount} kobo | ` +
+        `reference: ${paystackData.reference} | ` +
+        `diff: ${paystackData.amount - expectedAmountInKobo} kobo. ` +
+        `Marking paid anyway — Paystack confirmed the transaction.`,
+    );
+  }
+
+  await prisma.$transaction(async (tx) => {
+    // double-check inside transaction to guard against race conditions
+    // (e.g. the webhook and the client-side onSuccess call landing at
+    // nearly the same moment)
+    const freshOrder = await tx.order.findUnique({ where: { id: orderId } });
+    if (!freshOrder || freshOrder.isPaid) return;
+
+    // stock was already reserved/decremented when the order was created,
+    // so there's nothing to decrement here anymore — just confirm payment
+    await tx.order.update({
+      where: { id: orderId },
+      data: {
+        isPaid: true,
+        paidAt: new Date(),
+        status: "PROCESSING",
+        expiresAt: null, // paid orders no longer need a stock-release deadline
+        paymentResult: {
+          reference: paystackData.reference,
+          status: paystackData.status,
+          channel: paystackData.channel,
+          amount: paystackData.amount,
+        },
+      },
+    });
+
+    // clear cart — works for both cart and buy-now flows
+    // buy-now users may not have a cart at all, so this is a no-op for them
+    const { cookies } = await import("next/headers");
+    const sessionCartId = (await cookies()).get("sessionCartId")?.value;
+    if (sessionCartId) {
+      const cart = await tx.cart.findFirst({ where: { sessionCartId } });
+      if (cart) {
+        await tx.cart.update({
+          where: { id: cart.id },
+          data: {
+            items: [],
+            itemsPrice: 0,
+            shippingPrice: 0,
+            taxPrice: 0,
+            totalPrice: 0,
+          },
+        });
+      }
+    }
+  });
+
+  // send receipt to customer — awaited since it's their only link back to the order
+  await sendPurchaseReceipt({ orderId });
+
+  // admin notification is fire-and-forget — a failure here shouldn't
+  // affect the customer's checkout response
+  sendNewOrderNotification({ orderId }).catch((err) =>
+    console.error("Failed to send new order notification:", err),
+  );
+
+  return { success: true };
+}
+
+// called from the client immediately after Paystack's popup reports success —
+// gives the customer instant feedback. The webhook (see app/api/paystack/webhook)
+// calls finalizeOrderPayment independently as the authoritative backstop, in
+// case this client-side call never fires (closed tab, crashed browser, etc.)
 export async function verifyAndMarkOrderPaid(
   orderId: string,
   reference: string,
@@ -145,143 +280,25 @@ export async function verifyAndMarkOrderPaid(
       return { success: false, message: "Payment verification failed" };
     }
 
-    const order = await prisma.order.findUnique({
-      where: { id: orderId },
-      include: { orderItems: true },
+    return await finalizeOrderPayment(orderId, {
+      reference: data.data.reference,
+      status: data.data.status,
+      channel: data.data.channel,
+      amount: data.data.amount,
     });
-    if (!order) return { success: false, message: "Order not found" };
-
-    if (order.isPaid) {
-      return { success: true, message: "Order already marked as paid" };
-    }
-
-    // log any discrepancy for your records but never reject a payment
-    // Paystack already confirmed — the money has moved, rejecting here
-    // means the customer paid but their order never gets fulfilled
-    const expectedAmountInKobo = Math.round(Number(order.totalPrice) * 100);
-    if (data.data.amount !== expectedAmountInKobo) {
-      console.warn(
-        `[AMOUNT DISCREPANCY] orderId: ${orderId} | ` +
-        `expected: ${expectedAmountInKobo} kobo | ` +
-        `received: ${data.data.amount} kobo | ` +
-        `reference: ${reference} | ` +
-        `diff: ${data.data.amount - expectedAmountInKobo} kobo. ` +
-        `Marking paid anyway — Paystack confirmed the transaction.`
-      );
-    }
-
-    const orderItems = order.orderItems;
-
-    await prisma.$transaction(async (tx) => {
-      // double-check inside transaction to guard against race conditions
-      const freshOrder = await tx.order.findUnique({ where: { id: orderId } });
-      if (!freshOrder || freshOrder.isPaid) return;
-
-      // decrement stock for each item
-      for (const item of orderItems) {
-        const product = await tx.product.findUnique({
-          where: { id: item.productId },
-          select: { slug: true },
-        });
-
-        if (!product) {
-          throw new Error(
-            `Insufficient stock for ${item.name} (product not found)`,
-          );
-        }
-
-        const variant = await tx.variant.findFirst({
-          where: {
-            product_id: product.slug,
-            size: item.size,
-            color: item.color ?? null,
-          },
-        });
-
-        if (!variant || variant.quantity < item.qty) {
-          throw new Error(
-            `Insufficient stock for ${item.name} (size ${item.size}${
-              item.color ? `, ${item.color}` : ""
-            })`,
-          );
-        }
-
-        await tx.variant.update({
-          where: { id: variant.id },
-          data: { quantity: { decrement: item.qty } },
-        });
-      }
-
-      // mark order as paid
-      await tx.order.update({
-        where: { id: orderId },
-        data: {
-          isPaid: true,
-          paidAt: new Date(),
-          paymentResult: {
-            reference: data.data.reference,
-            status: data.data.status,
-            channel: data.data.channel,
-            amount: data.data.amount,
-          },
-        },
-      });
-
-      // clear cart — works for both cart and buy-now flows
-      // buy-now users may not have a cart at all, so this is a no-op for them
-      const { cookies } = await import("next/headers");
-      const sessionCartId = (await cookies()).get("sessionCartId")?.value;
-      if (sessionCartId) {
-        const cart = await tx.cart.findFirst({ where: { sessionCartId } });
-        if (cart) {
-          await tx.cart.update({
-            where: { id: cart.id },
-            data: {
-              items: [],
-              itemsPrice: 0,
-              shippingPrice: 0,
-              taxPrice: 0,
-              totalPrice: 0,
-            },
-          });
-        }
-      }
-    });
-
-    // send receipt to customer — awaited since it's their only link back to the order
-    await sendPurchaseReceipt({ orderId });
-
-    // admin notification is fire-and-forget — a failure here shouldn't
-    // affect the customer's checkout response
-    sendNewOrderNotification({ orderId }).catch((err) =>
-      console.error("Failed to send new order notification:", err),
-    );
-
-    return { success: true };
   } catch (error) {
     console.error("verifyAndMarkOrderPaid error:", error);
-
-    if (
-      error instanceof Error &&
-      error.message.startsWith("Insufficient stock")
-    ) {
-      console.error(
-        `[PAID BUT OUT OF STOCK] orderId: ${orderId} | ` +
-        `reference: ${reference} | reason: ${error.message}`,
-      );
-      return {
-        success: false,
-        message:
-          "Payment received, but an item just sold out. Our team will contact you about a refund.",
-      };
-    }
-
     return { success: false, message: "Something went wrong" };
   }
 }
+
 export async function getOrderSummary() {
   const now = new Date();
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const startOfToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+  );
   const startOfYesterday = new Date(startOfToday);
   startOfYesterday.setDate(startOfYesterday.getDate() - 1);
   const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -298,32 +315,59 @@ export async function getOrderSummary() {
     processingCount,
     deliveredCount,
   ] = await Promise.all([
-    prisma.order.aggregate({ _sum: { totalPrice: true }, where: { isPaid: true, createdAt: { gte: startOfToday } } }),
-    prisma.order.aggregate({ _sum: { totalPrice: true }, where: { isPaid: true, createdAt: { gte: startOfYesterday, lt: startOfToday } } }),
-    prisma.order.aggregate({ _sum: { totalPrice: true }, where: { isPaid: true, createdAt: { gte: startOfThisMonth } } }),
-    prisma.order.aggregate({ _sum: { totalPrice: true }, where: { isPaid: true, createdAt: { gte: startOfLastMonth, lt: startOfThisMonth } } }),
-    prisma.order.aggregate({ _sum: { totalPrice: true }, where: { isPaid: true } }),
+    prisma.order.aggregate({
+      _sum: { totalPrice: true },
+      where: { isPaid: true, createdAt: { gte: startOfToday } },
+    }),
+    prisma.order.aggregate({
+      _sum: { totalPrice: true },
+      where: {
+        isPaid: true,
+        createdAt: { gte: startOfYesterday, lt: startOfToday },
+      },
+    }),
+    prisma.order.aggregate({
+      _sum: { totalPrice: true },
+      where: { isPaid: true, createdAt: { gte: startOfThisMonth } },
+    }),
+    prisma.order.aggregate({
+      _sum: { totalPrice: true },
+      where: {
+        isPaid: true,
+        createdAt: { gte: startOfLastMonth, lt: startOfThisMonth },
+      },
+    }),
+    prisma.order.aggregate({
+      _sum: { totalPrice: true },
+      where: { isPaid: true },
+    }),
     prisma.order.count(),
     prisma.order.count({ where: { status: "PENDING" } }),
     prisma.order.count({ where: { status: "PROCESSING" } }),
     prisma.order.count({ where: { status: "DELIVERED" } }),
   ]);
 
-  const weeklySalesRaw = await prisma.$queryRaw<Array<{ day: string; totalSales: Prisma.Decimal }>>`
+  const weeklySalesRaw = await prisma.$queryRaw<
+    Array<{ day: string; totalSales: Prisma.Decimal }>
+  >`
     SELECT to_char("createdAt", 'Mon DD') as "day", sum("totalPrice") as "totalSales"
     FROM "Order"
     WHERE "isPaid" = true AND "createdAt" >= NOW() - INTERVAL '7 days'
     GROUP BY to_char("createdAt", 'Mon DD'), date_trunc('day', "createdAt")
     ORDER BY date_trunc('day', "createdAt") ASC`;
 
-  const monthlySalesRaw = await prisma.$queryRaw<Array<{ month: string; totalSales: Prisma.Decimal }>>`
+  const monthlySalesRaw = await prisma.$queryRaw<
+    Array<{ month: string; totalSales: Prisma.Decimal }>
+  >`
     SELECT to_char("createdAt", 'MM/YY') as "month", sum("totalPrice") as "totalSales"
     FROM "Order"
     WHERE "isPaid" = true AND "createdAt" >= NOW() - INTERVAL '12 months'
     GROUP BY to_char("createdAt", 'MM/YY'), date_trunc('month', "createdAt")
     ORDER BY date_trunc('month', "createdAt") ASC`;
 
-  const bestSellingRaw = await prisma.$queryRaw<Array<{ name: string; totalQty: bigint }>>`
+  const bestSellingRaw = await prisma.$queryRaw<
+    Array<{ name: string; totalQty: bigint }>
+  >`
     SELECT oi."name" as "name", sum(oi."qty") as "totalQty"
     FROM "OrderItem" oi
     JOIN "Order" o ON o."id" = oi."orderId"
@@ -358,9 +402,18 @@ export async function getOrderSummary() {
     pendingCount,
     processingCount,
     deliveredCount,
-    weeklySales: weeklySalesRaw.map((r) => ({ label: r.day, total: Number(r.totalSales) })),
-    monthlySales: monthlySalesRaw.map((r) => ({ label: r.month, total: Number(r.totalSales) })),
-    bestSelling: bestSellingRaw.map((r) => ({ name: r.name, qty: Number(r.totalQty) })),
+    weeklySales: weeklySalesRaw.map((r) => ({
+      label: r.day,
+      total: Number(r.totalSales),
+    })),
+    monthlySales: monthlySalesRaw.map((r) => ({
+      label: r.month,
+      total: Number(r.totalSales),
+    })),
+    bestSelling: bestSellingRaw.map((r) => ({
+      name: r.name,
+      qty: Number(r.totalQty),
+    })),
     recentOrders,
   };
 }

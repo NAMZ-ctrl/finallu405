@@ -29,11 +29,13 @@ export type AggregateProduct = {
 export type ProductAvgAggregateOutputType = {
   discount: number | null
   price: number | null
+  displayOrder: number | null
 }
 
 export type ProductSumAggregateOutputType = {
   discount: number | null
   price: number | null
+  displayOrder: number | null
 }
 
 export type ProductMinAggregateOutputType = {
@@ -48,6 +50,7 @@ export type ProductMinAggregateOutputType = {
   category: string | null
   guide: string | null
   productType: $Enums.ProductType | null
+  displayOrder: number | null
 }
 
 export type ProductMaxAggregateOutputType = {
@@ -62,6 +65,7 @@ export type ProductMaxAggregateOutputType = {
   category: string | null
   guide: string | null
   productType: $Enums.ProductType | null
+  displayOrder: number | null
 }
 
 export type ProductCountAggregateOutputType = {
@@ -77,6 +81,7 @@ export type ProductCountAggregateOutputType = {
   category: number
   guide: number
   productType: number
+  displayOrder: number
   _all: number
 }
 
@@ -84,11 +89,13 @@ export type ProductCountAggregateOutputType = {
 export type ProductAvgAggregateInputType = {
   discount?: true
   price?: true
+  displayOrder?: true
 }
 
 export type ProductSumAggregateInputType = {
   discount?: true
   price?: true
+  displayOrder?: true
 }
 
 export type ProductMinAggregateInputType = {
@@ -103,6 +110,7 @@ export type ProductMinAggregateInputType = {
   category?: true
   guide?: true
   productType?: true
+  displayOrder?: true
 }
 
 export type ProductMaxAggregateInputType = {
@@ -117,6 +125,7 @@ export type ProductMaxAggregateInputType = {
   category?: true
   guide?: true
   productType?: true
+  displayOrder?: true
 }
 
 export type ProductCountAggregateInputType = {
@@ -132,6 +141,7 @@ export type ProductCountAggregateInputType = {
   category?: true
   guide?: true
   productType?: true
+  displayOrder?: true
   _all?: true
 }
 
@@ -234,6 +244,7 @@ export type ProductGroupByOutputType = {
   category: string
   guide: string
   productType: $Enums.ProductType
+  displayOrder: number
   _count: ProductCountAggregateOutputType | null
   _avg: ProductAvgAggregateOutputType | null
   _sum: ProductSumAggregateOutputType | null
@@ -272,6 +283,7 @@ export type ProductWhereInput = {
   category?: Prisma.StringFilter<"Product"> | string
   guide?: Prisma.StringFilter<"Product"> | string
   productType?: Prisma.EnumProductTypeFilter<"Product"> | $Enums.ProductType
+  displayOrder?: Prisma.IntFilter<"Product"> | number
   variants?: Prisma.VariantListRelationFilter
 }
 
@@ -288,6 +300,7 @@ export type ProductOrderByWithRelationInput = {
   category?: Prisma.SortOrder
   guide?: Prisma.SortOrder
   productType?: Prisma.SortOrder
+  displayOrder?: Prisma.SortOrder
   variants?: Prisma.VariantOrderByRelationAggregateInput
 }
 
@@ -307,6 +320,7 @@ export type ProductWhereUniqueInput = Prisma.AtLeast<{
   category?: Prisma.StringFilter<"Product"> | string
   guide?: Prisma.StringFilter<"Product"> | string
   productType?: Prisma.EnumProductTypeFilter<"Product"> | $Enums.ProductType
+  displayOrder?: Prisma.IntFilter<"Product"> | number
   variants?: Prisma.VariantListRelationFilter
 }, "id" | "slug">
 
@@ -323,6 +337,7 @@ export type ProductOrderByWithAggregationInput = {
   category?: Prisma.SortOrder
   guide?: Prisma.SortOrder
   productType?: Prisma.SortOrder
+  displayOrder?: Prisma.SortOrder
   _count?: Prisma.ProductCountOrderByAggregateInput
   _avg?: Prisma.ProductAvgOrderByAggregateInput
   _max?: Prisma.ProductMaxOrderByAggregateInput
@@ -346,6 +361,7 @@ export type ProductScalarWhereWithAggregatesInput = {
   category?: Prisma.StringWithAggregatesFilter<"Product"> | string
   guide?: Prisma.StringWithAggregatesFilter<"Product"> | string
   productType?: Prisma.EnumProductTypeWithAggregatesFilter<"Product"> | $Enums.ProductType
+  displayOrder?: Prisma.IntWithAggregatesFilter<"Product"> | number
 }
 
 export type ProductCreateInput = {
@@ -361,6 +377,7 @@ export type ProductCreateInput = {
   category: string
   guide: string
   productType?: $Enums.ProductType
+  displayOrder?: number
   variants?: Prisma.VariantCreateNestedManyWithoutProductInput
 }
 
@@ -377,6 +394,7 @@ export type ProductUncheckedCreateInput = {
   category: string
   guide: string
   productType?: $Enums.ProductType
+  displayOrder?: number
   variants?: Prisma.VariantUncheckedCreateNestedManyWithoutProductInput
 }
 
@@ -393,6 +411,7 @@ export type ProductUpdateInput = {
   category?: Prisma.StringFieldUpdateOperationsInput | string
   guide?: Prisma.StringFieldUpdateOperationsInput | string
   productType?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
+  displayOrder?: Prisma.IntFieldUpdateOperationsInput | number
   variants?: Prisma.VariantUpdateManyWithoutProductNestedInput
 }
 
@@ -409,6 +428,7 @@ export type ProductUncheckedUpdateInput = {
   category?: Prisma.StringFieldUpdateOperationsInput | string
   guide?: Prisma.StringFieldUpdateOperationsInput | string
   productType?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
+  displayOrder?: Prisma.IntFieldUpdateOperationsInput | number
   variants?: Prisma.VariantUncheckedUpdateManyWithoutProductNestedInput
 }
 
@@ -425,6 +445,7 @@ export type ProductCreateManyInput = {
   category: string
   guide: string
   productType?: $Enums.ProductType
+  displayOrder?: number
 }
 
 export type ProductUpdateManyMutationInput = {
@@ -440,6 +461,7 @@ export type ProductUpdateManyMutationInput = {
   category?: Prisma.StringFieldUpdateOperationsInput | string
   guide?: Prisma.StringFieldUpdateOperationsInput | string
   productType?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
+  displayOrder?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type ProductUncheckedUpdateManyInput = {
@@ -455,6 +477,7 @@ export type ProductUncheckedUpdateManyInput = {
   category?: Prisma.StringFieldUpdateOperationsInput | string
   guide?: Prisma.StringFieldUpdateOperationsInput | string
   productType?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
+  displayOrder?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type StringNullableListFilter<$PrismaModel = never> = {
@@ -478,11 +501,13 @@ export type ProductCountOrderByAggregateInput = {
   category?: Prisma.SortOrder
   guide?: Prisma.SortOrder
   productType?: Prisma.SortOrder
+  displayOrder?: Prisma.SortOrder
 }
 
 export type ProductAvgOrderByAggregateInput = {
   discount?: Prisma.SortOrder
   price?: Prisma.SortOrder
+  displayOrder?: Prisma.SortOrder
 }
 
 export type ProductMaxOrderByAggregateInput = {
@@ -497,6 +522,7 @@ export type ProductMaxOrderByAggregateInput = {
   category?: Prisma.SortOrder
   guide?: Prisma.SortOrder
   productType?: Prisma.SortOrder
+  displayOrder?: Prisma.SortOrder
 }
 
 export type ProductMinOrderByAggregateInput = {
@@ -511,11 +537,13 @@ export type ProductMinOrderByAggregateInput = {
   category?: Prisma.SortOrder
   guide?: Prisma.SortOrder
   productType?: Prisma.SortOrder
+  displayOrder?: Prisma.SortOrder
 }
 
 export type ProductSumOrderByAggregateInput = {
   discount?: Prisma.SortOrder
   price?: Prisma.SortOrder
+  displayOrder?: Prisma.SortOrder
 }
 
 export type ProductScalarRelationFilter = {
@@ -552,6 +580,14 @@ export type EnumProductTypeFieldUpdateOperationsInput = {
   set?: $Enums.ProductType
 }
 
+export type IntFieldUpdateOperationsInput = {
+  set?: number
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
+}
+
 export type ProductCreateNestedOneWithoutVariantsInput = {
   create?: Prisma.XOR<Prisma.ProductCreateWithoutVariantsInput, Prisma.ProductUncheckedCreateWithoutVariantsInput>
   connectOrCreate?: Prisma.ProductCreateOrConnectWithoutVariantsInput
@@ -579,6 +615,7 @@ export type ProductCreateWithoutVariantsInput = {
   category: string
   guide: string
   productType?: $Enums.ProductType
+  displayOrder?: number
 }
 
 export type ProductUncheckedCreateWithoutVariantsInput = {
@@ -594,6 +631,7 @@ export type ProductUncheckedCreateWithoutVariantsInput = {
   category: string
   guide: string
   productType?: $Enums.ProductType
+  displayOrder?: number
 }
 
 export type ProductCreateOrConnectWithoutVariantsInput = {
@@ -625,6 +663,7 @@ export type ProductUpdateWithoutVariantsInput = {
   category?: Prisma.StringFieldUpdateOperationsInput | string
   guide?: Prisma.StringFieldUpdateOperationsInput | string
   productType?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
+  displayOrder?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type ProductUncheckedUpdateWithoutVariantsInput = {
@@ -640,6 +679,7 @@ export type ProductUncheckedUpdateWithoutVariantsInput = {
   category?: Prisma.StringFieldUpdateOperationsInput | string
   guide?: Prisma.StringFieldUpdateOperationsInput | string
   productType?: Prisma.EnumProductTypeFieldUpdateOperationsInput | $Enums.ProductType
+  displayOrder?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 
@@ -686,6 +726,7 @@ export type ProductSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   category?: boolean
   guide?: boolean
   productType?: boolean
+  displayOrder?: boolean
   variants?: boolean | Prisma.Product$variantsArgs<ExtArgs>
   _count?: boolean | Prisma.ProductCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["product"]>
@@ -703,6 +744,7 @@ export type ProductSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   category?: boolean
   guide?: boolean
   productType?: boolean
+  displayOrder?: boolean
 }, ExtArgs["result"]["product"]>
 
 export type ProductSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -718,6 +760,7 @@ export type ProductSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   category?: boolean
   guide?: boolean
   productType?: boolean
+  displayOrder?: boolean
 }, ExtArgs["result"]["product"]>
 
 export type ProductSelectScalar = {
@@ -733,9 +776,10 @@ export type ProductSelectScalar = {
   category?: boolean
   guide?: boolean
   productType?: boolean
+  displayOrder?: boolean
 }
 
-export type ProductOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "slug" | "name" | "discount" | "description" | "price" | "createdAt" | "updatedAt" | "images" | "category" | "guide" | "productType", ExtArgs["result"]["product"]>
+export type ProductOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "slug" | "name" | "discount" | "description" | "price" | "createdAt" | "updatedAt" | "images" | "category" | "guide" | "productType" | "displayOrder", ExtArgs["result"]["product"]>
 export type ProductInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   variants?: boolean | Prisma.Product$variantsArgs<ExtArgs>
   _count?: boolean | Prisma.ProductCountOutputTypeDefaultArgs<ExtArgs>
@@ -761,6 +805,7 @@ export type $ProductPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     category: string
     guide: string
     productType: $Enums.ProductType
+    displayOrder: number
   }, ExtArgs["result"]["product"]>
   composites: {}
 }
@@ -1197,6 +1242,7 @@ export interface ProductFieldRefs {
   readonly category: Prisma.FieldRef<"Product", 'String'>
   readonly guide: Prisma.FieldRef<"Product", 'String'>
   readonly productType: Prisma.FieldRef<"Product", 'ProductType'>
+  readonly displayOrder: Prisma.FieldRef<"Product", 'Int'>
 }
     
 

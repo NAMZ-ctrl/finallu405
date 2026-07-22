@@ -20,19 +20,20 @@ enum OrderStatus {
 }
 
 model Product {
-  id          String      @id @default(uuid())
-  slug        String      @unique
-  name        String
-  discount    Float
-  description String
-  price       Float
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-  images      String[]
-  category    String
-  guide       String
-  productType ProductType @default(SIZE_ONLY)
-  variants    Variant[]
+  id           String      @id @default(uuid())
+  slug         String      @unique
+  name         String
+  discount     Float
+  description  String
+  price        Float
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  images       String[]
+  category     String
+  guide        String
+  productType  ProductType @default(SIZE_ONLY)
+  displayOrder Int         @default(0)   // NEW — lower = shown first
+  variants     Variant[]
 }
 
 model Variant {
@@ -125,9 +126,9 @@ model Cart {
 
 model Order {
   id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId          String?     // nullable — guest orders have no User at all
-  guestEmail      String      // every order needs SOME email, guest or not — always captured at checkout
-  accessToken     String      @unique @default(cuid()) // powers the magic-link "view my order" page, no login needed
+  userId          String?
+  guestEmail      String
+  accessToken     String      @unique @default(cuid())
   shippingAddress Json        @db.Json
   paymentMethod   String
   paymentResult   Json?       @db.Json
@@ -140,6 +141,8 @@ model Order {
   isDelivered     Boolean     @default(false)
   deliveredAt     DateTime?
   status          OrderStatus @default(PENDING)
+  expiresAt       DateTime?   // NEW — when the stock hold releases if unpaid
+  stockReleased   Boolean     @default(false) // NEW — prevents double-release
   createdAt       DateTime    @default(now()) @db.Timestamp(6)
   user            User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
   orderItems      OrderItem[]
@@ -188,4 +191,15 @@ model LagosAreaZone {
   id   String       @id @default(cuid())
   area String       @unique
   zone ShippingZone
+}
+
+model AdminChangeOtp {
+  id        String   @id @default(cuid())
+  userId    String
+  otpHash   String
+  // what's being changed, staged until OTP confirms
+  pendingEmail    String?
+  pendingPassword String? // already hashed before storing
+  expiresAt DateTime
+  createdAt DateTime @default(now())
 }

@@ -8,7 +8,28 @@ import z from "zod";
 const PAGE_SIZE = 10;
 
 export async function getLatestProducts() {
-  return prisma.product.findMany({ orderBy: { createdAt: "desc" } });
+  return prisma.product.findMany({
+    orderBy: { displayOrder: "asc" },
+  });
+}
+
+export async function updateProductOrder(orderedIds: string[]) {
+  try {
+    await prisma.$transaction(
+      orderedIds.map((id, index) =>
+        prisma.product.update({
+          where: { id },
+          data: { displayOrder: index },
+        }),
+      ),
+    );
+    revalidatePath("/admin/products");
+    revalidatePath("/collections/all-products");
+    return { success: true, message: "Arrangement saved" };
+  } catch (error) {
+    console.error("updateProductOrder error:", error);
+    return { success: false, message: "Failed to save arrangement" };
+  }
 }
 
 export async function getProductBySlug(slug: string) {
@@ -22,7 +43,6 @@ export async function getProductById(id: string) {
   });
 }
 
-// replaces getSizesBySlug + getColorsBySlug
 export async function getVariantsBySlug(slug: string) {
   return prisma.variant.findMany({ where: { product_id: slug } });
 }
@@ -40,7 +60,7 @@ export async function getAllProducts({
 }) {
   const offset = (page - 1) * limit;
   const products = await prisma.product.findMany({
-    orderBy: { createdAt: "desc" },
+    orderBy: { displayOrder: "asc" },
     skip: offset,
     take: limit,
   });
@@ -115,7 +135,6 @@ export async function updateProduct(data: z.infer<typeof updateProductSchema>) {
   }
 }
 
-// get all distinct categories for the filter dropdown
 export async function getProductCategories(): Promise<string[]> {
   const results = await prisma.product.findMany({
     select: { category: true },
@@ -125,7 +144,6 @@ export async function getProductCategories(): Promise<string[]> {
   return results.map((r) => r.category);
 }
 
-// filtered product fetch for the shop page
 export async function getFilteredProducts({
   category,
   availability,
@@ -150,18 +168,15 @@ export async function getFilteredProducts({
     };
   }
 
-  // availability filter — check against variants stock
   if (availability === "in_stock") {
     where.variants = { some: { quantity: { gt: 0 } } };
   } else if (availability === "out_of_stock") {
     where.variants = { every: { quantity: { lte: 0 } } };
   }
 
-  const products = await prisma.product.findMany({
+  return prisma.product.findMany({
     where,
-    orderBy: { createdAt: "desc" },
+    orderBy: { displayOrder: "asc" },
     include: { variants: true },
   });
-
-  return products;
 }

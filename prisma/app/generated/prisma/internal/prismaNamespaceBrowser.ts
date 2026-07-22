@@ -63,7 +63,8 @@ export const ModelName = {
   PasswordResetToken: 'PasswordResetToken',
   Subscriber: 'Subscriber',
   ShippingRate: 'ShippingRate',
-  LagosAreaZone: 'LagosAreaZone'
+  LagosAreaZone: 'LagosAreaZone',
+  AdminChangeOtp: 'AdminChangeOtp'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -94,7 +95,8 @@ export const ProductScalarFieldEnum = {
   images: 'images',
   category: 'category',
   guide: 'guide',
-  productType: 'productType'
+  productType: 'productType',
+  displayOrder: 'displayOrder'
 } as const
 
 export type ProductScalarFieldEnum = (typeof ProductScalarFieldEnum)[keyof typeof ProductScalarFieldEnum]
@@ -198,6 +200,8 @@ export const OrderScalarFieldEnum = {
   isDelivered: 'isDelivered',
   deliveredAt: 'deliveredAt',
   status: 'status',
+  expiresAt: 'expiresAt',
+  stockReleased: 'stockReleased',
   createdAt: 'createdAt'
 } as const
 
@@ -255,6 +259,19 @@ export const LagosAreaZoneScalarFieldEnum = {
 } as const
 
 export type LagosAreaZoneScalarFieldEnum = (typeof LagosAreaZoneScalarFieldEnum)[keyof typeof LagosAreaZoneScalarFieldEnum]
+
+
+export const AdminChangeOtpScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  otpHash: 'otpHash',
+  pendingEmail: 'pendingEmail',
+  pendingPassword: 'pendingPassword',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt'
+} as const
+
+export type AdminChangeOtpScalarFieldEnum = (typeof AdminChangeOtpScalarFieldEnum)[keyof typeof AdminChangeOtpScalarFieldEnum]
 
 
 export const SortOrder = {

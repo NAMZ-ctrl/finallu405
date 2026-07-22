@@ -18,6 +18,7 @@ const adminLinks = [
   { label: "Products", href: "/admin/products", icon: Shirt },
   { label: "Orders", href: "/admin/orders", icon: Receipt },
   { label: "Drops", href: "/admin/drops", icon: Sparkles },
+  { label: "account", href: "/admin/account", icon: Users }
 ];
 
 export default function AdminSidebar() {

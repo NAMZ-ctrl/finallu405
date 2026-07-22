@@ -106,3 +106,8 @@ export type ShippingRate = Prisma.ShippingRateModel
  * 
  */
 export type LagosAreaZone = Prisma.LagosAreaZoneModel
+/**
+ * Model AdminChangeOtp
+ * 
+ */
+export type AdminChangeOtp = Prisma.AdminChangeOtpModel
