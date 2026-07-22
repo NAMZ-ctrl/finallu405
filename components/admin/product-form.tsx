@@ -319,13 +319,16 @@ export default function ProductForm({ type, product, productId }: ProductFormPro
             variant="outline"
             size="sm"
             onClick={() =>
-              appendVariant({
-                size: "",
-                quantity: 0,
-                color: isSizeColor ? "" : null,
-                hexCode: isSizeColor ? "#000000" : null,
-                image: [],
-              })
+              appendVariant(
+                {
+                  size: "",
+                  quantity: 0,
+                  color: isSizeColor ? "" : null,
+                  hexCode: isSizeColor ? "#000000" : null,
+                  image: [],
+                },
+                { shouldFocus: false }, // ← prevents scroll-to-new-field
+              )
             }
           >
             <Plus className="size-3.5 mr-1" />
@@ -346,7 +349,6 @@ export default function ProductForm({ type, product, productId }: ProductFormPro
               key={field.id}
               className="grid gap-4 border border-border rounded-lg p-4"
             >
-              {/* size + qty + color fields */}
               <div
                 className={`grid gap-3 items-end ${
                   isSizeColor
@@ -413,7 +415,6 @@ export default function ProductForm({ type, product, productId }: ProductFormPro
                 </Button>
               </div>
 
-              {/* image assignment — only for SIZE_COLOR */}
               {isSizeColor && (
                 <div className="grid gap-2">
                   <p className="text-sm font-medium text-foreground">
@@ -433,7 +434,9 @@ export default function ProductForm({ type, product, productId }: ProductFormPro
                           <button
                             key={imgIdx}
                             type="button"
-                            title={isAssigned ? "Click to unassign" : "Click to assign"}
+                            title={
+                              isAssigned ? "Click to unassign" : "Click to assign"
+                            }
                             onClick={() =>
                               setValue(
                                 `variants.${idx}.image`,
@@ -454,7 +457,6 @@ export default function ProductForm({ type, product, productId }: ProductFormPro
                               sizes="64px"
                               className="object-cover"
                             />
-                            {/* checkmark overlay on assigned image */}
                             {isAssigned && (
                               <span className="absolute inset-0 bg-black/30 flex items-center justify-center">
                                 <span className="w-5 h-5 rounded-full bg-white flex items-center justify-center">
@@ -468,7 +470,8 @@ export default function ProductForm({ type, product, productId }: ProductFormPro
                     </div>
                   ) : (
                     <p className="text-xs text-muted-foreground bg-muted rounded-lg px-3 py-2">
-                      Upload product images above first, then come back here to assign one to this color.
+                      Upload product images above first, then come back here to
+                      assign one to this color.
                     </p>
                   )}
 
