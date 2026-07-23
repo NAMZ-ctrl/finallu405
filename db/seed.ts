@@ -1,5 +1,5 @@
 import { prisma } from "./db";
-import { sampleData } from "./data";
+
 
 const main = async () => {
  // seed script
