@@ -8,6 +8,7 @@ import {
   Receipt,
   Users,
   Sparkles,
+  TicketPercent,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
@@ -19,7 +20,7 @@ const adminLinks = [
   { label: "Orders", href: "/admin/orders", icon: Receipt },
   { label: "Drops", href: "/admin/drops", icon: Sparkles },
   { label: "account", href: "/admin/account", icon: Users },
-  { label: "discounts", href: "/admin/discounts", icon: Users }
+  { label: "discounts", href: "/admin/discounts", icon: TicketPercent}
 ];
 
 export default function AdminSidebar() {
