@@ -17,6 +17,15 @@ export const ProductType = {
 export type ProductType = (typeof ProductType)[keyof typeof ProductType]
 
 
+export const DiscountType = {
+  PERCENTAGE: 'PERCENTAGE',
+  FIXED_AMOUNT: 'FIXED_AMOUNT',
+  FREE_SHIPPING: 'FREE_SHIPPING'
+} as const
+
+export type DiscountType = (typeof DiscountType)[keyof typeof DiscountType]
+
+
 export const OrderStatus = {
   PENDING: 'PENDING',
   PROCESSING: 'PROCESSING',
@@ -28,9 +37,8 @@ export type OrderStatus = (typeof OrderStatus)[keyof typeof OrderStatus]
 
 
 export const ShippingZone = {
-  INTERSTATE: 'INTERSTATE',
-  MAINLAND: 'MAINLAND',
-  ISLAND: 'ISLAND'
+  LAGOS: 'LAGOS',
+  INTERSTATE: 'INTERSTATE'
 } as const
 
 export type ShippingZone = (typeof ShippingZone)[keyof typeof ShippingZone]

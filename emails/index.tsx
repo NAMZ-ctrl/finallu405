@@ -11,7 +11,7 @@ import NewOrderNotificationEmail from "./new-order-notification";
 import { ReactElement } from "react";
 
 const resend = new Resend(process.env.RESEND_API_KEY as string);
-const BATCH_SIZE = 100; // Resend's batch send limit per call
+const BATCH_SIZE = 100;
 const FAKE_DOMAINS = ["example.com", "test.com", "fake.com", "email.com"];
 
 // ─────────────────────────────────────────
@@ -48,6 +48,8 @@ export const sendPurchaseReceipt = async ({ orderId }: { orderId: string }) => {
           itemsPrice={Number(order.itemsPrice)}
           shippingPrice={Number(order.shippingPrice)}
           taxPrice={Number(order.taxPrice)}
+          discountAmount={Number(order.discountAmount)}
+          appliedCodeLabel={order.appliedCodeLabel}
           totalPrice={Number(order.totalPrice)}
           createdAt={order.createdAt}
         />
@@ -68,13 +70,12 @@ export const sendPurchaseReceipt = async ({ orderId }: { orderId: string }) => {
 
 // ─────────────────────────────────────────
 // Shared bulk-announcement pipeline
-// (fetch subscribers → filter fake domains → chunk → batch send)
 // ─────────────────────────────────────────
 
 async function sendBulkAnnouncement(
   subject: string,
   buildEmail: (email: string) => ReactElement,
-  logLabel: string
+  logLabel: string,
 ): Promise<{ success: boolean; message: string }> {
   const subscribers = await prisma.subscriber.findMany({
     select: { email: true },
@@ -112,7 +113,7 @@ async function sendBulkAnnouncement(
           to: [email],
           subject,
           react: buildEmail(email),
-        }))
+        })),
       );
 
       if (error) {
@@ -151,7 +152,7 @@ export async function sendNewDropAnnouncement(params: SendNewDropParams) {
   return sendBulkAnnouncement(
     `${params.title} just landed`,
     () => <NewDropEmail {...params} />,
-    "sendNewDropAnnouncement"
+    "sendNewDropAnnouncement",
   );
 }
 
@@ -172,7 +173,7 @@ export async function sendDiscountAnnouncement(params: SendDiscountParams) {
   return sendBulkAnnouncement(
     `${params.discountPercent}% off — ${params.title}`,
     () => <DiscountEmail {...params} />,
-    "sendDiscountAnnouncement"
+    "sendDiscountAnnouncement",
   );
 }
 
@@ -192,7 +193,7 @@ export async function sendComingSoonAnnouncement(params: SendComingSoonParams) {
   return sendBulkAnnouncement(
     params.title,
     () => <ComingSoonEmail {...params} />,
-    "sendComingSoonAnnouncement"
+    "sendComingSoonAnnouncement",
   );
 }
 
@@ -211,7 +212,7 @@ export async function sendRestockAnnouncement(params: SendRestockParams) {
   return sendBulkAnnouncement(
     `${params.title} is back in stock`,
     () => <RestockEmail {...params} />,
-    "sendRestockAnnouncement"
+    "sendRestockAnnouncement",
   );
 }
 
@@ -288,9 +289,11 @@ export const sendNewOrderNotification = async ({ orderId }: { orderId: string })
           itemsPrice={Number(order.itemsPrice)}
           shippingPrice={Number(order.shippingPrice)}
           taxPrice={Number(order.taxPrice)}
+          discountAmount={Number(order.discountAmount)}
+          appliedCodeLabel={order.appliedCodeLabel}
           totalPrice={Number(order.totalPrice)}
           shippingAddress={shippingAddress}
-          adminOrderUrl={`${process.env.NEXT_PUBLIC_APP_URL}/admin/orders`}
+          adminOrderUrl={`${process.env.NEXT_PUBLIC_APP_URL}/admin/orders/${order.id}`}
         />
       ),
     });

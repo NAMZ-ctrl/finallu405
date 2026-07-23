@@ -2,11 +2,11 @@
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import AccountSettingsForm from "./account-settings-form";
+import { requireAdmin } from "@/libs/auth-guard";
 
 export default async function AdminAccountPage() {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "admin") redirect("/admin/login");
-
+  const session = await requireAdmin();
+  
   return (
     <div className="p-6 max-w-md">
       <h1 className="text-2xl font-bold mb-1">Account Settings</h1>

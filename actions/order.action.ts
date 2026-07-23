@@ -1,6 +1,7 @@
 "use server";
 
 import { getCheckoutData } from "@/libs/checkout";
+import { validateDiscountCode, calculateOrderTotals, DISCOUNT_ERROR_MESSAGES } from "@/libs/pricing";
 import { z } from "zod";
 import { insertOrderSchema, ShippingAddress } from "@/libs/validators";
 import { prisma } from "@/db/db";
@@ -22,30 +23,45 @@ export async function createOrder(
     color?: string;
   },
   shippingPrice?: number,
+  discountCode?: string, // NEW — the code string the user applied, re-validated here
 ) {
   try {
     const checkoutData = await getCheckoutData({
       ...(buyNowParams ?? {}),
-      shippingPrice:
-        shippingPrice !== undefined ? String(shippingPrice) : undefined,
+      shippingPrice: shippingPrice !== undefined ? String(shippingPrice) : undefined,
     });
 
     if (!checkoutData)
       return { success: false, message: "Could not load order data" };
 
     if (!checkoutData.items || checkoutData.items.length === 0)
-      return {
-        success: false,
-        message: "No items to order",
-        redirectTo: "/cart",
-      };
+      return { success: false, message: "No items to order", redirectTo: "/cart" };
 
-    const orderObject = insertOrderSchema.safeParse({
-      shippingAddress,
+    // re-validate discount from scratch — never trust anything the client
+    // computed, since the client's "applied" state could be stale or tampered
+    let discountRow = null;
+    if (discountCode) {
+      const found = await prisma.discountCode.findUnique({ where: { code: discountCode.trim().toUpperCase() } });
+      const error = validateDiscountCode(found, checkoutData.itemsPrice);
+      if (error) {
+        return { success: false, message: DISCOUNT_ERROR_MESSAGES[error] };
+      }
+      discountRow = found;
+    }
+
+    const totals = calculateOrderTotals({
       itemsPrice: checkoutData.itemsPrice,
       shippingPrice: checkoutData.shippingPrice,
       taxPrice: checkoutData.taxPrice,
-      totalPrice: checkoutData.totalPrice,
+      discount: discountRow,
+    });
+
+    const orderObject = insertOrderSchema.safeParse({
+      shippingAddress,
+      itemsPrice: totals.itemsPrice,
+      shippingPrice: totals.shippingPrice,
+      taxPrice: totals.taxPrice,
+      totalPrice: totals.totalPrice,
       paymentMethod: "Paystack",
     });
 
@@ -56,9 +72,6 @@ export async function createOrder(
     }
 
     const insertedOrderId = await prisma.$transaction(async (tx) => {
-      // reserve stock FIRST — if anything is out of stock, this throws
-      // and the whole transaction rolls back, so no order/order-items
-      // ever get created for something that can't actually be fulfilled
       for (const item of checkoutData.items) {
         const product = await tx.product.findUnique({
           where: { id: item.productId },
@@ -67,11 +80,7 @@ export async function createOrder(
         if (!product) throw new Error(`OUT_OF_STOCK:${item.name}`);
 
         const variant = await tx.variant.findFirst({
-          where: {
-            product_id: product.slug,
-            size: item.size,
-            color: item.color ?? null,
-          },
+          where: { product_id: product.slug, size: item.size, color: item.color ?? null },
         });
 
         if (!variant || variant.quantity < item.qty) {
@@ -88,11 +97,11 @@ export async function createOrder(
         data: {
           ...orderObject.data,
           guestEmail: shippingAddress.email,
-          shippingAddress: orderObject.data
-            .shippingAddress as unknown as Prisma.InputJsonValue,
-          // unpaid orders auto-release their stock hold after this window —
-          // see the cron job at app/api/cron/release-expired-orders
+          shippingAddress: orderObject.data.shippingAddress as unknown as Prisma.InputJsonValue,
           expiresAt: new Date(Date.now() + RESERVATION_MINUTES * 60 * 1000),
+          discountAmount: totals.discountAmount,
+          discountCodeId: discountRow?.id ?? null,
+          appliedCodeLabel: discountRow?.code ?? null,
         },
       });
 
@@ -116,9 +125,7 @@ export async function createOrder(
 
     if (!insertedOrderId) throw new Error("Failed to create order");
 
-    const order = await prisma.order.findUnique({
-      where: { id: insertedOrderId },
-    });
+    const order = await prisma.order.findUnique({ where: { id: insertedOrderId } });
 
     return {
       success: true,
@@ -128,23 +135,15 @@ export async function createOrder(
       redirectTo: `/order/${insertedOrderId}?token=${order?.accessToken}`,
     };
   } catch (error) {
-    // stock ran out between checkout-page-load and hitting "Pay now" —
-    // surfaces a clear message instead of the generic fallback below
     if (error instanceof Error && error.message.startsWith("OUT_OF_STOCK:")) {
       const itemName = error.message.split(":")[1];
-      return {
-        success: false,
-        message: `${itemName} just sold out. Please remove it from your cart and try again.`,
-      };
+      return { success: false, message: `${itemName} just sold out. Please remove it from your cart.` };
     }
-
     console.error("createOrder error:", error);
-    return {
-      success: false,
-      message: "Something went wrong. Please try again.",
-    };
+    return { success: false, message: "Something went wrong. Please try again." };
   }
 }
+
 
 export async function getOrderByAccessToken(orderId: string, token: string) {
   const order = await prisma.order.findUnique({
@@ -183,9 +182,6 @@ async function finalizeOrderPayment(
     return { success: true, message: "Order already marked as paid" };
   }
 
-  // log any discrepancy for your records but never reject a payment
-  // Paystack already confirmed — the money has moved, rejecting here
-  // means the customer paid but their order never gets fulfilled
   const expectedAmountInKobo = Math.round(Number(order.totalPrice) * 100);
   if (paystackData.amount !== expectedAmountInKobo) {
     console.warn(
@@ -199,21 +195,16 @@ async function finalizeOrderPayment(
   }
 
   await prisma.$transaction(async (tx) => {
-    // double-check inside transaction to guard against race conditions
-    // (e.g. the webhook and the client-side onSuccess call landing at
-    // nearly the same moment)
     const freshOrder = await tx.order.findUnique({ where: { id: orderId } });
     if (!freshOrder || freshOrder.isPaid) return;
 
-    // stock was already reserved/decremented when the order was created,
-    // so there's nothing to decrement here anymore — just confirm payment
     await tx.order.update({
       where: { id: orderId },
       data: {
         isPaid: true,
         paidAt: new Date(),
         status: "PROCESSING",
-        expiresAt: null, // paid orders no longer need a stock-release deadline
+        expiresAt: null,
         paymentResult: {
           reference: paystackData.reference,
           status: paystackData.status,
@@ -223,8 +214,25 @@ async function finalizeOrderPayment(
       },
     });
 
-    // clear cart — works for both cart and buy-now flows
-    // buy-now users may not have a cart at all, so this is a no-op for them
+    // increment usage on the applied discount code, auto-deactivate once
+    // maxUses is reached — only runs when the order actually used a code
+    if (freshOrder.discountCodeId) {
+      const updatedDiscount = await tx.discountCode.update({
+        where: { id: freshOrder.discountCodeId },
+        data: { usedCount: { increment: 1 } },
+      });
+
+      if (
+        updatedDiscount.maxUses !== null &&
+        updatedDiscount.usedCount >= updatedDiscount.maxUses
+      ) {
+        await tx.discountCode.update({
+          where: { id: freshOrder.discountCodeId },
+          data: { isActive: false },
+        });
+      }
+    }
+
     const { cookies } = await import("next/headers");
     const sessionCartId = (await cookies()).get("sessionCartId")?.value;
     if (sessionCartId) {
@@ -244,18 +252,14 @@ async function finalizeOrderPayment(
     }
   });
 
-  // send receipt to customer — awaited since it's their only link back to the order
   await sendPurchaseReceipt({ orderId });
 
-  // admin notification is fire-and-forget — a failure here shouldn't
-  // affect the customer's checkout response
   sendNewOrderNotification({ orderId }).catch((err) =>
     console.error("Failed to send new order notification:", err),
   );
 
   return { success: true };
 }
-
 // called from the client immediately after Paystack's popup reports success —
 // gives the customer instant feedback. The webhook (see app/api/paystack/webhook)
 // calls finalizeOrderPayment independently as the authoritative backstop, in

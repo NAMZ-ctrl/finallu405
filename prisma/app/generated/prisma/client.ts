@@ -77,6 +77,11 @@ export type VerificationToken = Prisma.VerificationTokenModel
  */
 export type Cart = Prisma.CartModel
 /**
+ * Model DiscountCode
+ * 
+ */
+export type DiscountCode = Prisma.DiscountCodeModel
+/**
  * Model Order
  * 
  */
@@ -101,11 +106,6 @@ export type Subscriber = Prisma.SubscriberModel
  * 
  */
 export type ShippingRate = Prisma.ShippingRateModel
-/**
- * Model LagosAreaZone
- * 
- */
-export type LagosAreaZone = Prisma.LagosAreaZoneModel
 /**
  * Model AdminChangeOtp
  * 

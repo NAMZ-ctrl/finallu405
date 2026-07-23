@@ -42,7 +42,13 @@ function Field({
   );
 }
 
-function ImagePreview({ url, onRemove }: { url: string; onRemove: () => void }) {
+function ImagePreview({
+  url,
+  onRemove,
+}: {
+  url: string;
+  onRemove: () => void;
+}) {
   return (
     <div className="relative w-20 h-20 rounded-lg border border-border overflow-hidden bg-muted">
       <Image src={url} alt="" fill sizes="80px" className="object-cover" />
@@ -68,7 +74,11 @@ const dropzoneAppearance = {
     "bg-black text-white hover:bg-neutral-800 rounded-lg px-4 py-2 text-sm font-medium",
 };
 
-export default function ProductForm({ type, product, productId }: ProductFormProps) {
+export default function ProductForm({
+  type,
+  product,
+  productId,
+}: ProductFormProps) {
   const router = useRouter();
   const [isPending, startFormTransition] = useTransition();
 
@@ -107,7 +117,9 @@ export default function ProductForm({ type, product, productId }: ProductFormPro
   const productType = watch("productType");
   const isSizeColor = productType === "SIZE_COLOR";
 
-  const [slugManuallyEdited, setSlugManuallyEdited] = useState(type === "Update");
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(
+    type === "Update",
+  );
 
   useEffect(() => {
     if (!slugManuallyEdited && name) {
@@ -337,7 +349,9 @@ export default function ProductForm({ type, product, productId }: ProductFormPro
         </div>
 
         {variantFields.length === 0 && (
-          <p className="text-xs text-muted-foreground">No variants added yet.</p>
+          <p className="text-xs text-muted-foreground">
+            No variants added yet.
+          </p>
         )}
 
         {variantFields.map((field, idx) => {
@@ -356,7 +370,10 @@ export default function ProductForm({ type, product, productId }: ProductFormPro
                     : "grid-cols-[1fr_1fr_auto]"
                 }`}
               >
-                <Field label="Size" error={errors.variants?.[idx]?.size?.message}>
+                <Field
+                  label="Size"
+                  error={errors.variants?.[idx]?.size?.message}
+                >
                   <input
                     {...register(`variants.${idx}.size` as const)}
                     placeholder="e.g. M"
@@ -435,7 +452,9 @@ export default function ProductForm({ type, product, productId }: ProductFormPro
                             key={imgIdx}
                             type="button"
                             title={
-                              isAssigned ? "Click to unassign" : "Click to assign"
+                              isAssigned
+                                ? "Click to unassign"
+                                : "Click to assign"
                             }
                             onClick={() =>
                               setValue(

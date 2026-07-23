@@ -404,12 +404,12 @@ export const ModelName = {
   Session: 'Session',
   VerificationToken: 'VerificationToken',
   Cart: 'Cart',
+  DiscountCode: 'DiscountCode',
   Order: 'Order',
   OrderItem: 'OrderItem',
   PasswordResetToken: 'PasswordResetToken',
   Subscriber: 'Subscriber',
   ShippingRate: 'ShippingRate',
-  LagosAreaZone: 'LagosAreaZone',
   AdminChangeOtp: 'AdminChangeOtp'
 } as const
 
@@ -426,7 +426,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "product" | "variant" | "user" | "account" | "session" | "verificationToken" | "cart" | "order" | "orderItem" | "passwordResetToken" | "subscriber" | "shippingRate" | "lagosAreaZone" | "adminChangeOtp"
+    modelProps: "product" | "variant" | "user" | "account" | "session" | "verificationToken" | "cart" | "discountCode" | "order" | "orderItem" | "passwordResetToken" | "subscriber" | "shippingRate" | "adminChangeOtp"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -948,6 +948,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    DiscountCode: {
+      payload: Prisma.$DiscountCodePayload<ExtArgs>
+      fields: Prisma.DiscountCodeFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DiscountCodeFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DiscountCodePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DiscountCodeFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DiscountCodePayload>
+        }
+        findFirst: {
+          args: Prisma.DiscountCodeFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DiscountCodePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DiscountCodeFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DiscountCodePayload>
+        }
+        findMany: {
+          args: Prisma.DiscountCodeFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DiscountCodePayload>[]
+        }
+        create: {
+          args: Prisma.DiscountCodeCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DiscountCodePayload>
+        }
+        createMany: {
+          args: Prisma.DiscountCodeCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DiscountCodeCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DiscountCodePayload>[]
+        }
+        delete: {
+          args: Prisma.DiscountCodeDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DiscountCodePayload>
+        }
+        update: {
+          args: Prisma.DiscountCodeUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DiscountCodePayload>
+        }
+        deleteMany: {
+          args: Prisma.DiscountCodeDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DiscountCodeUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DiscountCodeUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DiscountCodePayload>[]
+        }
+        upsert: {
+          args: Prisma.DiscountCodeUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DiscountCodePayload>
+        }
+        aggregate: {
+          args: Prisma.DiscountCodeAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDiscountCode>
+        }
+        groupBy: {
+          args: Prisma.DiscountCodeGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DiscountCodeGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DiscountCodeCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DiscountCodeCountAggregateOutputType> | number
+        }
+      }
+    }
     Order: {
       payload: Prisma.$OrderPayload<ExtArgs>
       fields: Prisma.OrderFieldRefs
@@ -1318,80 +1392,6 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
-    LagosAreaZone: {
-      payload: Prisma.$LagosAreaZonePayload<ExtArgs>
-      fields: Prisma.LagosAreaZoneFieldRefs
-      operations: {
-        findUnique: {
-          args: Prisma.LagosAreaZoneFindUniqueArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$LagosAreaZonePayload> | null
-        }
-        findUniqueOrThrow: {
-          args: Prisma.LagosAreaZoneFindUniqueOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$LagosAreaZonePayload>
-        }
-        findFirst: {
-          args: Prisma.LagosAreaZoneFindFirstArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$LagosAreaZonePayload> | null
-        }
-        findFirstOrThrow: {
-          args: Prisma.LagosAreaZoneFindFirstOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$LagosAreaZonePayload>
-        }
-        findMany: {
-          args: Prisma.LagosAreaZoneFindManyArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$LagosAreaZonePayload>[]
-        }
-        create: {
-          args: Prisma.LagosAreaZoneCreateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$LagosAreaZonePayload>
-        }
-        createMany: {
-          args: Prisma.LagosAreaZoneCreateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        createManyAndReturn: {
-          args: Prisma.LagosAreaZoneCreateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$LagosAreaZonePayload>[]
-        }
-        delete: {
-          args: Prisma.LagosAreaZoneDeleteArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$LagosAreaZonePayload>
-        }
-        update: {
-          args: Prisma.LagosAreaZoneUpdateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$LagosAreaZonePayload>
-        }
-        deleteMany: {
-          args: Prisma.LagosAreaZoneDeleteManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateMany: {
-          args: Prisma.LagosAreaZoneUpdateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateManyAndReturn: {
-          args: Prisma.LagosAreaZoneUpdateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$LagosAreaZonePayload>[]
-        }
-        upsert: {
-          args: Prisma.LagosAreaZoneUpsertArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$LagosAreaZonePayload>
-        }
-        aggregate: {
-          args: Prisma.LagosAreaZoneAggregateArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.AggregateLagosAreaZone>
-        }
-        groupBy: {
-          args: Prisma.LagosAreaZoneGroupByArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.LagosAreaZoneGroupByOutputType>[]
-        }
-        count: {
-          args: Prisma.LagosAreaZoneCountArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.LagosAreaZoneCountAggregateOutputType> | number
-        }
-      }
-    }
     AdminChangeOtp: {
       payload: Prisma.$AdminChangeOtpPayload<ExtArgs>
       fields: Prisma.AdminChangeOtpFieldRefs
@@ -1605,6 +1605,24 @@ export const CartScalarFieldEnum = {
 export type CartScalarFieldEnum = (typeof CartScalarFieldEnum)[keyof typeof CartScalarFieldEnum]
 
 
+export const DiscountCodeScalarFieldEnum = {
+  id: 'id',
+  code: 'code',
+  type: 'type',
+  value: 'value',
+  minOrderValue: 'minOrderValue',
+  expiresAt: 'expiresAt',
+  maxUses: 'maxUses',
+  usedCount: 'usedCount',
+  isActive: 'isActive',
+  isDeleted: 'isDeleted',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DiscountCodeScalarFieldEnum = (typeof DiscountCodeScalarFieldEnum)[keyof typeof DiscountCodeScalarFieldEnum]
+
+
 export const OrderScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
@@ -1616,7 +1634,10 @@ export const OrderScalarFieldEnum = {
   itemsPrice: 'itemsPrice',
   shippingPrice: 'shippingPrice',
   taxPrice: 'taxPrice',
+  discountAmount: 'discountAmount',
   totalPrice: 'totalPrice',
+  discountCodeId: 'discountCodeId',
+  appliedCodeLabel: 'appliedCodeLabel',
   isPaid: 'isPaid',
   paidAt: 'paidAt',
   isDelivered: 'isDelivered',
@@ -1672,15 +1693,6 @@ export const ShippingRateScalarFieldEnum = {
 } as const
 
 export type ShippingRateScalarFieldEnum = (typeof ShippingRateScalarFieldEnum)[keyof typeof ShippingRateScalarFieldEnum]
-
-
-export const LagosAreaZoneScalarFieldEnum = {
-  id: 'id',
-  area: 'area',
-  zone: 'zone'
-} as const
-
-export type LagosAreaZoneScalarFieldEnum = (typeof LagosAreaZoneScalarFieldEnum)[keyof typeof LagosAreaZoneScalarFieldEnum]
 
 
 export const AdminChangeOtpScalarFieldEnum = {
@@ -1852,6 +1864,20 @@ export type DecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel,
  * Reference to a field of type 'Decimal[]'
  */
 export type ListDecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal[]'>
+    
+
+
+/**
+ * Reference to a field of type 'DiscountType'
+ */
+export type EnumDiscountTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DiscountType'>
+    
+
+
+/**
+ * Reference to a field of type 'DiscountType[]'
+ */
+export type ListEnumDiscountTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DiscountType[]'>
     
 
 
@@ -2047,12 +2073,12 @@ export type GlobalOmitConfig = {
   session?: Prisma.SessionOmit
   verificationToken?: Prisma.VerificationTokenOmit
   cart?: Prisma.CartOmit
+  discountCode?: Prisma.DiscountCodeOmit
   order?: Prisma.OrderOmit
   orderItem?: Prisma.OrderItemOmit
   passwordResetToken?: Prisma.PasswordResetTokenOmit
   subscriber?: Prisma.SubscriberOmit
   shippingRate?: Prisma.ShippingRateOmit
-  lagosAreaZone?: Prisma.LagosAreaZoneOmit
   adminChangeOtp?: Prisma.AdminChangeOtpOmit
 }
 

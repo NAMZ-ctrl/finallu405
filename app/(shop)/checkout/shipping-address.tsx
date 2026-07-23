@@ -4,26 +4,31 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { verifyAndMarkOrderPaid, createOrder } from "@/actions/order.action";
-import { ShippingAddressSchema } from "@/libs/validators";
+import { ShippingAddressSchema, NIGERIAN_STATES } from "@/libs/validators";
 import { toast } from "sonner";
 import { SubmitHandler } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { ShieldCheck, Loader, ChevronDown, MapPin } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { State, City } from "country-state-city";
+import { ShieldCheck, Loader, MapPin, Mail, ChevronDown } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
+import { AppliedDiscount } from "./checkout-client";
 
-const PaystackButton = dynamic(
-  () => import("@/components/checkout/paystack-button"),
+const PaystackTrigger = dynamic(
+  () => import("@/components/checkout/paystack-trigger"),
   { ssr: false },
 );
 
 type ShippingAddress = z.infer<typeof ShippingAddressSchema>;
-const NG = "NG";
 
 const inputClass =
   "w-full bg-transparent outline-none text-sm text-foreground placeholder:text-muted-foreground/50 py-2.5";
+
+// FCT's enum value is "FCT", but almost nobody types "FCT" — show "Abuja (FCT)"
+// in the dropdown while still storing the exact enum value underneath
+function stateLabel(state: string) {
+  return state === "FCT" ? "Abuja (FCT)" : state;
+}
 
 function Input({
   label,
@@ -70,7 +75,7 @@ function SelectInput({
           ${error ? "border-destructive" : "border-border"}`}
       >
         <select
-          className="w-full bg-transparent outline-none text-sm text-foreground py-2.5 appearance-none pr-6 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="w-full bg-transparent outline-none text-sm text-foreground py-2.5 appearance-none pr-6 cursor-pointer"
           {...props}
         >
           {children}
@@ -86,6 +91,7 @@ interface ShippingAddressFormProps {
   onAddressChange?: (state: string, city: string) => void;
   totalPrice: number | null;
   currentShippingPrice: number | null;
+  appliedDiscount?: AppliedDiscount | null;
   searchParams?: {
     source?: string;
     productId?: string;
@@ -99,6 +105,7 @@ export default function ShippingAddressForm({
   onAddressChange,
   totalPrice,
   currentShippingPrice,
+  appliedDiscount,
   searchParams,
 }: ShippingAddressFormProps) {
   const router = useRouter();
@@ -124,25 +131,9 @@ export default function ShippingAddressForm({
     },
   });
 
-  const [stateIso, setStateIso] = useState("");
   const stateName = form.watch("state");
   const cityName = form.watch("city");
   const email = form.watch("email");
-
-  const states = useMemo(() => State.getStatesOfCountry(NG), []);
-  const cities = useMemo(
-    () => (stateIso ? City.getCitiesOfState(NG, stateIso) : []),
-    [stateIso],
-  );
-
-  // Lagos is the only state where we offer a city dropdown; everywhere
-  // else the admin/user types the city manually.
-  const isLagos = stateName === "Lagos";
-
-  useEffect(() => {
-    form.setValue("city", "");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stateName]);
 
   useEffect(() => {
     if (stateName) {
@@ -177,6 +168,7 @@ export default function ShippingAddressForm({
 
   const handlePaymentClose = () => {
     setIsProcessing(false);
+    setOrderId(null);
   };
 
   const onSubmit: SubmitHandler<ShippingAddress> = async (data) => {
@@ -190,6 +182,7 @@ export default function ShippingAddressForm({
         data,
         searchParams,
         currentShippingPrice,
+        appliedDiscount?.code,
       );
       if (!orderRes.success || !orderRes.orderId) {
         toast.error(orderRes.message ?? "Could not create order");
@@ -198,7 +191,6 @@ export default function ShippingAddressForm({
       }
       setOrderId(orderRes.orderId);
       setAccessToken(orderRes.accessToken ?? null);
-      setIsProcessing(false);
     } catch (err) {
       console.error("checkout error:", err);
       setIsProcessing(false);
@@ -219,9 +211,6 @@ export default function ShippingAddressForm({
           <p className="text-xs text-muted-foreground">
             Your order confirmation will be sent here.
           </p>
-          <p className="text-[11px] text-muted-foreground/70">
-            Don&apos;t see it? Check your spam or promotions folder.
-          </p>
         </div>
 
         <Controller
@@ -239,6 +228,15 @@ export default function ShippingAddressForm({
           )}
         />
 
+        <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-3">
+          <Mail className="size-4 text-amber-600 shrink-0 mt-0.5" />
+          <p className="text-xs text-amber-800 leading-relaxed">
+            <span className="font-semibold">Check your spam or promotions folder</span> if you don't see
+            our confirmation email — it's your only way to track your order status, since we don't
+            require an account.
+          </p>
+        </div>
+
         <Controller
           name="phoneNumber"
           control={form.control}
@@ -254,7 +252,6 @@ export default function ShippingAddressForm({
         />
       </div>
 
-      {/* divider */}
       <div className="h-px bg-border" />
 
       {/* delivery */}
@@ -319,22 +316,11 @@ export default function ShippingAddressForm({
             name="state"
             control={form.control}
             render={({ field, fieldState }) => (
-              <SelectInput
-                label="State"
-                error={fieldState.error?.message}
-                value={stateIso}
-                onChange={(e) => {
-                  const iso = e.target.value;
-                  setStateIso(iso);
-                  const name =
-                    states.find((s) => s.isoCode === iso)?.name ?? "";
-                  field.onChange(name);
-                }}
-              >
+              <SelectInput label="State" error={fieldState.error?.message} {...field}>
                 <option value="">Select state</option>
-                {states.map((s) => (
-                  <option key={s.isoCode} value={s.isoCode}>
-                    {s.name}
+                {NIGERIAN_STATES.map((s) => (
+                  <option key={s} value={s}>
+                    {stateLabel(s)}
                   </option>
                 ))}
               </SelectInput>
@@ -344,32 +330,15 @@ export default function ShippingAddressForm({
           <Controller
             name="city"
             control={form.control}
-            render={({ field, fieldState }) =>
-              isLagos && cities.length > 0 ? (
-                <SelectInput
-                  label="City"
-                  error={fieldState.error?.message}
-                  disabled={!stateIso}
+            render={({ field, fieldState }) => (
+              <Input label="City" error={fieldState.error?.message}>
+                <input
                   {...field}
-                >
-                  <option value="">Select city</option>
-                  {cities.map((city) => (
-                    <option key={city.name} value={city.name}>
-                      {city.name}
-                    </option>
-                  ))}
-                </SelectInput>
-              ) : (
-                <Input label="City" error={fieldState.error?.message}>
-                  <input
-                    {...field}
-                    disabled={!stateIso}
-                    placeholder="e.g. Ikeja"
-                    className={`${inputClass} disabled:opacity-40`}
-                  />
-                </Input>
-              )
-            }
+                  placeholder="e.g. Ikeja"
+                  className={inputClass}
+                />
+              </Input>
+            )}
           />
         </div>
 
@@ -387,7 +356,6 @@ export default function ShippingAddressForm({
         />
       </div>
 
-      {/* divider */}
       <div className="h-px bg-border" />
 
       {/* payment */}
@@ -405,47 +373,37 @@ export default function ShippingAddressForm({
         </div>
 
         <p className="text-xs text-muted-foreground leading-relaxed">
-          You'll be redirected to Paystack to complete payment securely after
-          confirming your order.
+          Clicking below will confirm your order and open Paystack to complete payment securely.
         </p>
       </div>
 
-      {/* cta */}
-      {!orderId ? (
-        <div className="flex flex-col gap-2">
-          <Button
-            type="submit"
-            className="w-full h-12 rounded-xl bg-foreground text-background text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
-            disabled={isProcessing || locationNotSelected}
-          >
-            {isProcessing ? (
-              <Loader className="size-4 animate-spin" />
-            ) : locationNotSelected ? (
-              "Select your state to continue"
-            ) : (
-              "Confirm order & pay"
-            )}
-          </Button>
-          {locationNotSelected && (
-            <p className="text-[11px] text-center text-muted-foreground">
-              We need your state to calculate shipping before you can pay.
-            </p>
-          )}
-        </div>
-      ) : (
-        <PaystackButton
-          config={paystackConfig}
-          onSuccess={handlePaymentSuccess}
-          onClose={handlePaymentClose}
-          disabled={isProcessing}
-          className="w-full h-12 flex items-center justify-center rounded-xl bg-foreground text-background text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-60"
+      <div className="flex flex-col gap-2">
+        <Button
+          type="submit"
+          className="w-full h-12 rounded-xl bg-foreground text-background text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
+          disabled={isProcessing || locationNotSelected}
         >
           {isProcessing ? (
             <Loader className="size-4 animate-spin" />
+          ) : locationNotSelected ? (
+            "Select your state to continue"
           ) : (
-            "Complete payment →"
+            "Confirm order & pay"
           )}
-        </PaystackButton>
+        </Button>
+        {locationNotSelected && (
+          <p className="text-[11px] text-center text-muted-foreground">
+            We need your state to calculate shipping before you can pay.
+          </p>
+        )}
+      </div>
+
+      {orderId && (
+        <PaystackTrigger
+          config={paystackConfig}
+          onSuccess={handlePaymentSuccess}
+          onClose={handlePaymentClose}
+        />
       )}
     </form>
   );

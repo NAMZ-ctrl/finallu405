@@ -6,6 +6,7 @@ import OrderSummary from "./order-summary";
 import { getLiveShippingPrice } from "@/actions/checkout.action";
 import { round2 } from "@/libs/helper";
 import { Cart } from "@/libs/validators";
+import { calculateOrderTotals } from "@/libs/pricing";
 
 interface SearchParams {
   source?: string;
@@ -26,13 +27,20 @@ interface CheckoutClientProps {
   searchParams?: SearchParams;
 }
 
+export interface AppliedDiscount {
+  id: string;
+  code: string;
+  type: "PERCENTAGE" | "FIXED_AMOUNT" | "FREE_SHIPPING";
+  value: number;
+}
+
 export default function CheckoutClient({
   initialCart,
   searchParams,
 }: CheckoutClientProps) {
-  // null = user hasn't picked a location yet
   const [shippingPrice, setShippingPrice] = useState<number | null>(null);
   const [isCalculatingShipping, setIsCalculatingShipping] = useState(false);
+  const [appliedDiscount, setAppliedDiscount] = useState<AppliedDiscount | null>(null);
 
   const handleAddressChange = async (state: string, city: string) => {
     setIsCalculatingShipping(true);
@@ -44,31 +52,42 @@ export default function CheckoutClient({
     }
   };
 
-  // only compute total when we have a real shipping price
-  const totalPrice =
-    shippingPrice !== null
-      ? round2(initialCart.itemsPrice + shippingPrice + initialCart.taxPrice)
-      : null;
+  const currentShipping = shippingPrice ?? 0;
+
+  // use the same calculateOrderTotals from pricing.ts so client preview
+  // matches exactly what createOrder will compute server-side
+  const totals = calculateOrderTotals({
+    itemsPrice: initialCart.itemsPrice,
+    shippingPrice: currentShipping,
+    taxPrice: initialCart.taxPrice,
+    discount: appliedDiscount,
+  });
+
+  const finalTotal = shippingPrice !== null ? totals.totalPrice : null;
 
   return (
     <>
       <div className="px-6 md:px-12 lg:px-20 py-10 border-r border-border">
         <ShippingAddressForm
           onAddressChange={handleAddressChange}
-          totalPrice={totalPrice}
+          totalPrice={finalTotal}
           currentShippingPrice={shippingPrice}
           searchParams={searchParams}
+          appliedDiscount={appliedDiscount}
         />
       </div>
       <div className="md:sticky md:top-0 md:h-screen md:overflow-y-auto order-first md:order-last">
         <OrderSummary
           cart={{
             ...initialCart,
-            shippingPrice: shippingPrice ?? 0,
-            totalPrice: totalPrice ?? initialCart.totalPrice,
+            shippingPrice: totals.shippingPrice,
+            totalPrice: finalTotal ?? initialCart.totalPrice,
           }}
           isCalculatingShipping={isCalculatingShipping}
           shippingKnown={shippingPrice !== null}
+          appliedDiscount={appliedDiscount}
+          discountAmount={totals.discountAmount}
+          onDiscountApplied={setAppliedDiscount}
         />
       </div>
     </>

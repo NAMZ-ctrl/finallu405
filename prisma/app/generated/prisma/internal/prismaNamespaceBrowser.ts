@@ -58,12 +58,12 @@ export const ModelName = {
   Session: 'Session',
   VerificationToken: 'VerificationToken',
   Cart: 'Cart',
+  DiscountCode: 'DiscountCode',
   Order: 'Order',
   OrderItem: 'OrderItem',
   PasswordResetToken: 'PasswordResetToken',
   Subscriber: 'Subscriber',
   ShippingRate: 'ShippingRate',
-  LagosAreaZone: 'LagosAreaZone',
   AdminChangeOtp: 'AdminChangeOtp'
 } as const
 
@@ -183,6 +183,24 @@ export const CartScalarFieldEnum = {
 export type CartScalarFieldEnum = (typeof CartScalarFieldEnum)[keyof typeof CartScalarFieldEnum]
 
 
+export const DiscountCodeScalarFieldEnum = {
+  id: 'id',
+  code: 'code',
+  type: 'type',
+  value: 'value',
+  minOrderValue: 'minOrderValue',
+  expiresAt: 'expiresAt',
+  maxUses: 'maxUses',
+  usedCount: 'usedCount',
+  isActive: 'isActive',
+  isDeleted: 'isDeleted',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DiscountCodeScalarFieldEnum = (typeof DiscountCodeScalarFieldEnum)[keyof typeof DiscountCodeScalarFieldEnum]
+
+
 export const OrderScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
@@ -194,7 +212,10 @@ export const OrderScalarFieldEnum = {
   itemsPrice: 'itemsPrice',
   shippingPrice: 'shippingPrice',
   taxPrice: 'taxPrice',
+  discountAmount: 'discountAmount',
   totalPrice: 'totalPrice',
+  discountCodeId: 'discountCodeId',
+  appliedCodeLabel: 'appliedCodeLabel',
   isPaid: 'isPaid',
   paidAt: 'paidAt',
   isDelivered: 'isDelivered',
@@ -250,15 +271,6 @@ export const ShippingRateScalarFieldEnum = {
 } as const
 
 export type ShippingRateScalarFieldEnum = (typeof ShippingRateScalarFieldEnum)[keyof typeof ShippingRateScalarFieldEnum]
-
-
-export const LagosAreaZoneScalarFieldEnum = {
-  id: 'id',
-  area: 'area',
-  zone: 'zone'
-} as const
-
-export type LagosAreaZoneScalarFieldEnum = (typeof LagosAreaZoneScalarFieldEnum)[keyof typeof LagosAreaZoneScalarFieldEnum]
 
 
 export const AdminChangeOtpScalarFieldEnum = {
