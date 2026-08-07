@@ -37,8 +37,31 @@ export async function createDiscountCode(input: z.infer<typeof discountSchema>) 
     }
 
     const existing = await prisma.discountCode.findUnique({ where: { code: parsed.data.code } });
+
     if (existing && !existing.isDeleted) {
       return { success: false, message: "A code with this name already exists" };
+    }
+
+    if (existing && existing.isDeleted) {
+      // a code with this name was previously soft-deleted — reactivate and
+      // overwrite it rather than inserting a new row, since `code` is a hard
+      // unique constraint at the DB level regardless of isDeleted
+      await prisma.discountCode.update({
+        where: { id: existing.id },
+        data: {
+          type: parsed.data.type,
+          value: parsed.data.value,
+          minOrderValue: parsed.data.minOrderValue ?? null,
+          expiresAt: parsed.data.expiresAt ? new Date(parsed.data.expiresAt) : null,
+          maxUses: parsed.data.maxUses ?? null,
+          usedCount: 0, // fresh start for the reactivated code
+          isActive: true,
+          isDeleted: false,
+        },
+      });
+
+      revalidatePath("/admin/discounts");
+      return { success: true, message: "Discount code created" };
     }
 
     await prisma.discountCode.create({
@@ -101,8 +124,17 @@ export async function toggleDiscountCodeActive(id: string, isActive: boolean) {
 export async function deleteDiscountCode(id: string) {
   try {
     await requireAdmin();
-    // soft delete — preserves history for any orders that already reference it
-    await prisma.discountCode.update({ where: { id }, data: { isDeleted: true, isActive: false } });
+
+    const usageCount = await prisma.order.count({ where: { discountCodeId: id } });
+
+    if (usageCount === 0) {
+      // never used by any order — safe to hard delete
+      await prisma.discountCode.delete({ where: { id } });
+    } else {
+      // has order history attached — soft delete to preserve it
+      await prisma.discountCode.update({ where: { id }, data: { isDeleted: true, isActive: false } });
+    }
+
     revalidatePath("/admin/discounts");
     return { success: true, message: "Discount code deleted" };
   } catch (error) {
