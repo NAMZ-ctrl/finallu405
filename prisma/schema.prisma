@@ -37,6 +37,7 @@ model Product {
   images       String[]
   category     String
   guide        String
+  deliveryInfo String? 
   productType  ProductType @default(SIZE_ONLY)
   displayOrder Int         @default(0)
   variants     Variant[]

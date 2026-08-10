@@ -2,6 +2,7 @@ export const productDefaultValues = {
   name: "",
   slug: "",
   description: "",
+  deliveryInfo: "",
   price: 0,
   discount: 0,
   images: [],

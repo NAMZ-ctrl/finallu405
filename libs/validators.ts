@@ -69,6 +69,7 @@ export const insertProductSchema = z.object({
   images: z.array(z.string().url()).min(1, "At least one image URL is required"),
   guide: z.string().min(1, "Guide is required"),
   productType: z.enum(["SIZE_ONLY", "SIZE_COLOR"]),
+  deliveryInfo: z.string().optional(),
   variants: z.array(variantInputSchema).min(1, "At least one variant is required"),
 });
 

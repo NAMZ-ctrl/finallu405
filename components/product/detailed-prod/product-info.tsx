@@ -5,6 +5,7 @@ import SizeContainer from "./sizes-comp";
 import { toast } from "sonner";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import DeliveryInfo from "./delivery-info";
 import IncreDecre from "./incre-decre";
 import Description from "./description";
 import AddToCart from "@/components/product/add-to-cart";
@@ -224,6 +225,7 @@ export default function ProductInfo({
         </div>
       </form>
       <Description description={product.description} />
+      <DeliveryInfo deliveryInfo={product.deliveryInfo} />
     </div>
   );
 }

@@ -92,6 +92,7 @@ export default function ProductForm({
             ...product,
             productType: product.productType ?? "SIZE_ONLY",
             variants: product.variants ?? [],
+            deliveryInfo: product.deliveryInfo ?? undefined, // ← null → undefined
           }
         : { ...productDefaultValues, productType: "SIZE_ONLY", variants: [] },
   });
@@ -215,7 +216,17 @@ export default function ProductForm({
           className={`${inputClass} resize-y`}
         />
       </Field>
-
+      <Field
+        label="Delivery Information (optional)"
+        error={errors.deliveryInfo?.message}
+      >
+        <textarea
+          {...register("deliveryInfo")}
+          placeholder="e.g. Ships within 2-3 business days. Free returns within 7 days of delivery."
+          rows={4}
+          className={`${inputClass} resize-y`}
+        />
+      </Field>
       {/* guide */}
       <Field label="Size Guide Image" error={errors.guide?.message}>
         {guide ? (

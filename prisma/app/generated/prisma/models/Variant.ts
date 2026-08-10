@@ -448,10 +448,6 @@ export type VariantCreateimageInput = {
   set: string[]
 }
 
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
-}
-
 export type VariantUpdateimageInput = {
   set?: string[]
   push?: string | string[]
