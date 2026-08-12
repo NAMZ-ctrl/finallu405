@@ -201,6 +201,7 @@ model Subscriber {
 // LagosAreaZone model removed entirely — no more mainland/island distinction.
 enum ShippingZone {
   LAGOS
+  IBADAN
   INTERSTATE
 }
 

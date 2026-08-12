@@ -38,6 +38,7 @@ export type OrderStatus = (typeof OrderStatus)[keyof typeof OrderStatus]
 
 export const ShippingZone = {
   LAGOS: 'LAGOS',
+  IBADAN: 'IBADAN',
   INTERSTATE: 'INTERSTATE'
 } as const
 

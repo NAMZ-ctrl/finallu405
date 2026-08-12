@@ -34,10 +34,10 @@ export default function EachProduct({
     <a
       href={`/products/${product.slug}`}
       onClick={handleClick}
-      className={`group block w-40 sm:w-50 transition-all duration-200 ease-out
+      className={`group block w-full transition-all duration-200 ease-out
         ${isNavigating ? "scale-95 opacity-70" : "scale-100 opacity-100"}`}
     >
-      {/* image */}
+      {/* image - make it responsive with aspect ratio */}
       <div className="relative bg-muted w-full aspect-square overflow-hidden rounded-xl">
         <Image
           src={product.images[0]}
@@ -45,7 +45,7 @@ export default function EachProduct({
           fill
           className={`object-cover transition-transform duration-300 ease-out group-hover:scale-105 group-hover:-rotate-2
             ${isOutOfStock ? "opacity-60" : ""}`}
-          sizes="200px"
+          sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, (max-width: 1024px) 25vw, 20vw"
         />
 
         {isOutOfStock && (
@@ -56,9 +56,9 @@ export default function EachProduct({
       </div>
 
       {/* info */}
-      <div className="pt-3">
+      <div className="pt-2 sm:pt-3">
         <p
-          className={`text-sm font-bold line-clamp-2 ${
+          className={`text-xs sm:text-sm font-bold line-clamp-2 ${
             isOutOfStock ? "text-muted-foreground" : "text-foreground"
           }`}
         >
@@ -66,12 +66,12 @@ export default function EachProduct({
         </p>
 
         {hasDiscount ? (
-          <div className="mt-1">
-            <p className="text-sm text-muted-foreground line-through">
+          <div className="mt-0.5 sm:mt-1">
+            <p className="text-xs sm:text-sm text-muted-foreground line-through">
               ₦{Number(product.price).toLocaleString()}
             </p>
             <p
-              className={`text-sm font-semibold ${
+              className={`text-xs sm:text-sm font-semibold ${
                 isOutOfStock ? "text-muted-foreground" : "text-foreground"
               }`}
             >
@@ -80,7 +80,7 @@ export default function EachProduct({
           </div>
         ) : (
           <p
-            className={`text-sm mt-1 ${
+            className={`text-xs sm:text-sm mt-0.5 sm:mt-1 ${
               isOutOfStock ? "text-muted-foreground" : "text-foreground"
             }`}
           >

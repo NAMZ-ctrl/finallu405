@@ -46,47 +46,48 @@ export default async function AllProductsPage({
   ].filter(Boolean).length;
 
   return (
-    <section className="min-h-dvh sm:min-h-0 px-4 sm:px-6 py-8">
-      <FilterBar
-        categories={categories}
-        globalMin={globalMin}
-        globalMax={globalMax}
-        activeFilters={activeFilters}
-        currentParams={params}
-        itemCount={allProducts.length}
-      />
+    <section className="min-h-dvh sm:min-h-0 w-full">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        <FilterBar
+          categories={categories}
+          globalMin={globalMin}
+          globalMax={globalMax}
+          activeFilters={activeFilters}
+          currentParams={params}
+          itemCount={allProducts.length}
+        />
 
-      {allProducts.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-24 gap-3 text-center">
-          <p className="text-muted-foreground">
-            No products match your filters.
-          </p>
-          <Link
-            href="/collections/all-products"
-            className="text-sm underline underline-offset-4 hover:opacity-70 transition-opacity"
-          >
-            Clear all filters
-          </Link>
-        </div>
-      ) : (
-        <div className="flex flex-wrap gap-4 mt-6">
-          {allProducts.map((product) => {
-            // product comes back with variants included from getFilteredProducts
-            const variants = (product as any).variants ?? [];
-            const isOutOfStock =
-              variants.length === 0 ||
-              variants.every((v: any) => v.quantity <= 0);
+        {allProducts.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-24 gap-3 text-center">
+            <p className="text-muted-foreground">
+              No products match your filters.
+            </p>
+            <Link
+              href="/collections/all-products"
+              className="text-sm underline underline-offset-4 hover:opacity-70 transition-opacity"
+            >
+              Clear all filters
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6 mt-6">
+            {allProducts.map((product) => {
+              const variants = (product as any).variants ?? [];
+              const isOutOfStock =
+                variants.length === 0 ||
+                variants.every((v: any) => v.quantity <= 0);
 
-            return (
-              <EachProduct
-                key={product.id}
-                product={product}
-                isOutOfStock={isOutOfStock}
-              />
-            );
-          })}
-        </div>
-      )}
+              return (
+                <EachProduct
+                  key={product.id}
+                  product={product}
+                  isOutOfStock={isOutOfStock}
+                />
+              );
+            })}
+          </div>
+        )}
+      </div>
     </section>
   );
 }
