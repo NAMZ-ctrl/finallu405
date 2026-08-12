@@ -18,7 +18,7 @@ const DEFAULT_SHIPPING_PLACEHOLDER = 10000;
 
 // mirrors calcPrice in cart.action.ts exactly so buy-now totals match cart totals
 const calcPrice = (itemsPrice: number, shippingPrice: number) => {
-  const calculatedTax = round2(0.01 * itemsPrice);
+  const calculatedTax = round2(0.02 * itemsPrice);
   const taxPrice = calculatedTax < 300 ? calculatedTax : round2(300);
   const totalPrice = round2(itemsPrice + shippingPrice + taxPrice);
   return { taxPrice, totalPrice };
