@@ -32,12 +32,16 @@ export default function FilterBar({
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const priceRef = useRef<HTMLDivElement>(null);
+  const categoryRef = useRef<HTMLDivElement>(null);
+  const availabilityRef = useRef<HTMLDivElement>(null);
 
   const [priceRange, setPriceRange] = useState<[number, number]>([
     currentParams.minPrice ? Number(currentParams.minPrice) : globalMin,
     currentParams.maxPrice ? Number(currentParams.maxPrice) : globalMax,
   ]);
   const [priceOpen, setPriceOpen] = useState(false);
+  const [categoryOpen, setCategoryOpen] = useState(false);
+  const [availabilityOpen, setAvailabilityOpen] = useState(false);
 
   useEffect(() => {
     setPriceRange([
@@ -46,15 +50,34 @@ export default function FilterBar({
     ]);
   }, [currentParams.minPrice, currentParams.maxPrice, globalMin, globalMax]);
 
-  // close price dropdown on outside click
+  // close dropdowns on outside click
   useEffect(() => {
     function handleClick(e: MouseEvent) {
       if (priceRef.current && !priceRef.current.contains(e.target as Node)) {
         setPriceOpen(false);
       }
+      if (categoryRef.current && !categoryRef.current.contains(e.target as Node)) {
+        setCategoryOpen(false);
+      }
+      if (availabilityRef.current && !availabilityRef.current.contains(e.target as Node)) {
+        setAvailabilityOpen(false);
+      }
     }
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  // close dropdowns on escape key
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setPriceOpen(false);
+        setCategoryOpen(false);
+        setAvailabilityOpen(false);
+      }
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
   }, []);
 
   const updateParam = useCallback(
@@ -93,48 +116,143 @@ export default function FilterBar({
   const priceIsActive =
     currentParams.minPrice !== undefined || currentParams.maxPrice !== undefined;
 
-  // Text-only trigger style — bold label + chevron, no border/pill background.
   const trigger = (active: boolean) =>
     `flex items-center gap-1.5 text-[15px] font-bold text-foreground cursor-pointer select-none
     hover:opacity-70 transition-opacity duration-150
     ${active ? "underline underline-offset-4 decoration-2" : ""}`;
 
-  return (
-    <div className="flex flex-col gap-3">
-      {/* controls row */}
-      <div className="flex flex-wrap items-center gap-6">
+  // Dropdown wrapper with animation
+  const DropdownWrapper = ({ 
+    children, 
+    isOpen 
+  }: { 
+    children: React.ReactNode; 
+    isOpen: boolean;
+  }) => (
+    <div
+      className={`absolute top-full mt-2 z-30 w-56 sm:w-64 bg-background border border-border rounded-xl shadow-xl p-4
+        transition-all duration-200 ease-out origin-top-left
+        ${isOpen 
+          ? "opacity-100 scale-100 translate-y-0 pointer-events-auto" 
+          : "opacity-0 scale-95 -translate-y-2 pointer-events-none"}`}
+    >
+      {children}
+    </div>
+  );
 
-        {/* category */}
-        <div className="relative">
-          <select
-            value={currentParams.category ?? ""}
-            onChange={(e) => updateParam("category", e.target.value || null)}
+  return (
+    <div className="flex flex-col gap-3 w-full overflow-visible">
+      {/* controls row */}
+      <div className="flex flex-wrap items-center gap-4 sm:gap-6 w-full">
+        {/* category - custom dropdown */}
+        <div className="relative" ref={categoryRef}>
+          <button
+            type="button"
+            onClick={() => setCategoryOpen(!categoryOpen)}
             disabled={isPending}
-            className={`${trigger(!!currentParams.category)} appearance-none bg-transparent pr-5`}
+            className={trigger(!!currentParams.category)}
           >
-            <option value="">Category</option>
-            {categories.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat.charAt(0).toUpperCase() + cat.slice(1)}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 size-4" strokeWidth={2.5} />
+            {currentParams.category 
+              ? currentParams.category.charAt(0).toUpperCase() + currentParams.category.slice(1)
+              : "Category"}
+            <ChevronDown
+              className={`size-4 transition-transform duration-200 ${categoryOpen ? "rotate-180" : ""}`}
+              strokeWidth={2.5}
+            />
+          </button>
+
+          <DropdownWrapper isOpen={categoryOpen}>
+            <div className="flex flex-col gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  updateParam("category", null);
+                  setCategoryOpen(false);
+                }}
+                className={`text-left px-3 py-2 text-sm rounded-lg hover:bg-muted transition-colors ${
+                  !currentParams.category ? "bg-muted font-medium" : ""
+                }`}
+              >
+                All Categories
+              </button>
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => {
+                    updateParam("category", cat);
+                    setCategoryOpen(false);
+                  }}
+                  className={`text-left px-3 py-2 text-sm rounded-lg hover:bg-muted transition-colors ${
+                    currentParams.category === cat ? "bg-muted font-medium" : ""
+                  }`}
+                >
+                  {cat.charAt(0).toUpperCase() + cat.slice(1)}
+                </button>
+              ))}
+            </div>
+          </DropdownWrapper>
         </div>
 
-        {/* availability */}
-        <div className="relative">
-          <select
-            value={currentParams.availability ?? ""}
-            onChange={(e) => updateParam("availability", e.target.value || null)}
+        {/* availability - custom dropdown */}
+        <div className="relative" ref={availabilityRef}>
+          <button
+            type="button"
+            onClick={() => setAvailabilityOpen(!availabilityOpen)}
             disabled={isPending}
-            className={`${trigger(!!currentParams.availability)} appearance-none bg-transparent pr-5`}
+            className={trigger(!!currentParams.availability)}
           >
-            <option value="">Availability</option>
-            <option value="in_stock">In stock</option>
-            <option value="out_of_stock">Out of stock</option>
-          </select>
-          <ChevronDown className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 size-4" strokeWidth={2.5} />
+            {currentParams.availability === "in_stock" 
+              ? "In stock" 
+              : currentParams.availability === "out_of_stock"
+              ? "Out of stock"
+              : "Availability"}
+            <ChevronDown
+              className={`size-4 transition-transform duration-200 ${availabilityOpen ? "rotate-180" : ""}`}
+              strokeWidth={2.5}
+            />
+          </button>
+
+          <DropdownWrapper isOpen={availabilityOpen}>
+            <div className="flex flex-col gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  updateParam("availability", null);
+                  setAvailabilityOpen(false);
+                }}
+                className={`text-left px-3 py-2 text-sm rounded-lg hover:bg-muted transition-colors ${
+                  !currentParams.availability ? "bg-muted font-medium" : ""
+                }`}
+              >
+                All
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  updateParam("availability", "in_stock");
+                  setAvailabilityOpen(false);
+                }}
+                className={`text-left px-3 py-2 text-sm rounded-lg hover:bg-muted transition-colors ${
+                  currentParams.availability === "in_stock" ? "bg-muted font-medium" : ""
+                }`}
+              >
+                In Stock
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  updateParam("availability", "out_of_stock");
+                  setAvailabilityOpen(false);
+                }}
+                className={`text-left px-3 py-2 text-sm rounded-lg hover:bg-muted transition-colors ${
+                  currentParams.availability === "out_of_stock" ? "bg-muted font-medium" : ""
+                }`}
+              >
+                Out of Stock
+              </button>
+            </div>
+          </DropdownWrapper>
         </div>
 
         {/* price */}
@@ -156,20 +274,22 @@ export default function FilterBar({
 
           {/* price dropdown */}
           <div
-            className={`absolute top-full mt-3 left-0 z-30 w-64 bg-background border border-border rounded-2xl shadow-xl p-5
-              transition-all duration-200 origin-top-left
-              ${priceOpen ? "opacity-100 scale-100 pointer-events-auto" : "opacity-0 scale-95 pointer-events-none"}`}
+            className={`absolute top-full mt-2 z-30 w-56 sm:w-64 bg-background border border-border rounded-xl shadow-xl p-4
+              transition-all duration-200 ease-out origin-top-left
+              ${priceOpen 
+                ? "opacity-100 scale-100 translate-y-0 pointer-events-auto" 
+                : "opacity-0 scale-95 -translate-y-2 pointer-events-none"}`}
           >
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-3">
               Price range
             </p>
 
-            <div className="flex justify-between text-sm font-medium mb-4">
+            <div className="flex justify-between text-sm font-medium mb-3">
               <span>{fmt(priceRange[0])}</span>
               <span>{fmt(priceRange[1])}</span>
             </div>
 
-            <div className="flex flex-col gap-3 mb-5">
+            <div className="flex flex-col gap-3 mb-4">
               <div className="flex flex-col gap-1.5">
                 <span className="text-[11px] text-muted-foreground">Min</span>
                 <input
@@ -208,14 +328,14 @@ export default function FilterBar({
               <button
                 type="button"
                 onClick={() => setPriceRange([globalMin, globalMax])}
-                className="flex-1 h-9 rounded-xl border border-border text-xs font-medium hover:bg-muted transition-colors"
+                className="flex-1 h-9 rounded-lg border border-border text-xs font-medium hover:bg-muted transition-colors"
               >
                 Reset
               </button>
               <button
                 type="button"
                 onClick={applyPrice}
-                className="flex-1 h-9 rounded-xl bg-foreground text-background text-xs font-medium hover:opacity-80 transition-opacity"
+                className="flex-1 h-9 rounded-lg bg-foreground text-background text-xs font-medium hover:opacity-80 transition-opacity"
               >
                 Apply
               </button>
@@ -245,7 +365,7 @@ export default function FilterBar({
           </div>
         )}
 
-        {/* item count — pushed to the far right, replaces the old page header */}
+        {/* item count */}
         <span className="ml-auto text-sm text-muted-foreground shrink-0">
           {itemCount} {itemCount === 1 ? "item" : "items"}
         </span>
