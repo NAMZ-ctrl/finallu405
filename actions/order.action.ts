@@ -195,7 +195,16 @@ async function finalizeOrderPayment(
   }
 
   await prisma.$transaction(async (tx) => {
-    const freshOrder = await tx.order.findUnique({ where: { id: orderId } });
+    // 🔥 FIX: Fetch the order WITH the discountCodeId inside the transaction
+    const freshOrder = await tx.order.findUnique({
+      where: { id: orderId },
+      select: {
+        isPaid: true,
+        discountCodeId: true,
+        totalPrice: true,
+      },
+    });
+    
     if (!freshOrder || freshOrder.isPaid) return;
 
     await tx.order.update({
@@ -214,14 +223,14 @@ async function finalizeOrderPayment(
       },
     });
 
-    // increment usage on the applied discount code, auto-deactivate once
-    // maxUses is reached — only runs when the order actually used a code
+    // 🔥 FIX: Check if discountCodeId exists and increment usage
     if (freshOrder.discountCodeId) {
       const updatedDiscount = await tx.discountCode.update({
         where: { id: freshOrder.discountCodeId },
         data: { usedCount: { increment: 1 } },
       });
 
+      // Auto-deactivate if maxUses is reached
       if (
         updatedDiscount.maxUses !== null &&
         updatedDiscount.usedCount >= updatedDiscount.maxUses
@@ -233,6 +242,7 @@ async function finalizeOrderPayment(
       }
     }
 
+    // Clear the cart
     const { cookies } = await import("next/headers");
     const sessionCartId = (await cookies()).get("sessionCartId")?.value;
     if (sessionCartId) {
@@ -260,6 +270,7 @@ async function finalizeOrderPayment(
 
   return { success: true };
 }
+
 // called from the client immediately after Paystack's popup reports success —
 // gives the customer instant feedback. The webhook (see app/api/paystack/webhook)
 // calls finalizeOrderPayment independently as the authoritative backstop, in

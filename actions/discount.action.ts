@@ -182,3 +182,60 @@ export async function applyDiscountCode(code: string, itemsPrice: number) {
     return { success: false, message: "Something went wrong" };
   }
 }
+
+// Add this to your existing discount actions file
+
+export async function recalculateDiscountUsage() {
+  try {
+    await requireAdmin();
+    
+    const discountCodes = await prisma.discountCode.findMany({
+      where: { isDeleted: false },
+    });
+
+    const results = [];
+    let updatedCount = 0;
+    
+    for (const discount of discountCodes) {
+      // Count how many PAID orders used this discount code
+      const paidOrdersCount = await prisma.order.count({
+        where: {
+          discountCodeId: discount.id,
+          isPaid: true,
+        },
+      });
+
+      // Only update if there's a discrepancy
+      if (discount.usedCount !== paidOrdersCount) {
+        await prisma.discountCode.update({
+          where: { id: discount.id },
+          data: { 
+            usedCount: paidOrdersCount,
+            // Optionally reactivate if usage is below maxUses
+            ...(discount.maxUses !== null && paidOrdersCount < discount.maxUses 
+              ? { isActive: true } 
+              : {})
+          },
+        });
+        
+        results.push({
+          code: discount.code,
+          oldCount: discount.usedCount,
+          newCount: paidOrdersCount,
+        });
+        updatedCount++;
+      }
+    }
+
+    revalidatePath("/admin/discounts");
+    
+    return {
+      success: true,
+      message: `Updated ${updatedCount} discount code${updatedCount !== 1 ? 's' : ''}`,
+      results,
+    };
+  } catch (error) {
+    console.error("recalculateDiscountUsage error:", error);
+    return { success: false, message: "Something went wrong" };
+  }
+}

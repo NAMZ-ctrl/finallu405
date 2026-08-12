@@ -1,3 +1,5 @@
+// app/admin/discounts/discounts-client.tsx
+
 "use client";
 
 import { useState, useTransition } from "react";
@@ -6,6 +8,7 @@ import {
   updateDiscountCode,
   toggleDiscountCodeActive,
   deleteDiscountCode,
+  recalculateDiscountUsage, // Import the new function
 } from "@/actions/discount.action";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -33,7 +36,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Trash2, Loader } from "lucide-react";
+import { Plus, Trash2, Loader, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { formatCurrency } from "@/libs/helper";
 
@@ -66,11 +69,13 @@ function formatValue(type: DiscountType, value: number) {
   return "Free shipping";
 }
 
-export default function DiscountsClient({ codes }: { codes: DiscountRow[] }) {
+export default function DiscountsClient({ codes: initialCodes }: { codes: DiscountRow[] }) {
   const [isPending, startTransition] = useTransition();
+  const [isRecalculating, setIsRecalculating] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [codes, setCodes] = useState(initialCodes);
 
   const openCreate = () => {
     setEditingId(null);
@@ -100,7 +105,6 @@ export default function DiscountsClient({ codes }: { codes: DiscountRow[] }) {
       return;
     }
 
-    // FREE_SHIPPING doesn't need a value — skip that check
     if (form.type !== "FREE_SHIPPING" && !form.value) {
       toast.error("Value is required");
       return;
@@ -123,6 +127,8 @@ export default function DiscountsClient({ codes }: { codes: DiscountRow[] }) {
       if (res.success) {
         toast.success(res.message);
         setDialogOpen(false);
+        // Refresh the codes list
+        refreshCodes();
       } else {
         toast.error(res.message);
       }
@@ -132,7 +138,12 @@ export default function DiscountsClient({ codes }: { codes: DiscountRow[] }) {
   const handleToggle = (id: string, next: boolean) => {
     startTransition(async () => {
       const res = await toggleDiscountCodeActive(id, next);
-      if (!res.success) toast.error(res.message);
+      if (res.success) {
+        toast.success(res.message);
+        refreshCodes();
+      } else {
+        toast.error(res.message);
+      }
     });
   };
 
@@ -145,135 +156,203 @@ export default function DiscountsClient({ codes }: { codes: DiscountRow[] }) {
       return;
     startTransition(async () => {
       const res = await deleteDiscountCode(id);
-      if (res.success) toast.success(res.message);
-      else toast.error(res.message);
+      if (res.success) {
+        toast.success(res.message);
+        refreshCodes();
+      } else {
+        toast.error(res.message);
+      }
     });
+  };
+
+  const refreshCodes = async () => {
+    // Import the getAllDiscountCodes function
+    const { getAllDiscountCodes } = await import("@/actions/discount.action");
+    const freshCodes = await getAllDiscountCodes();
+    setCodes(freshCodes);
+  };
+
+  const handleRecalculateUsage = async () => {
+    if (!confirm(
+      "This will recalculate usage counts for all discount codes based on paid orders. Continue?"
+    )) return;
+
+    setIsRecalculating(true);
+    try {
+      const result = await recalculateDiscountUsage();
+      
+      if (result.success) {
+        toast.success(result.message);
+        // Refresh the codes list to show updated counts
+        await refreshCodes();
+        
+        // Show detailed results if available
+        if (result.results && result.results.length > 0) {
+          const details = result.results
+            .map(r => `${r.code}: ${r.oldCount} → ${r.newCount}`)
+            .join("\n");
+          toast.info(`Updated:\n${details}`, {
+            duration: 5000,
+          });
+        } else {
+          toast.info("All usage counts are already correct");
+        }
+      } else {
+        toast.error(result.message || "Failed to recalculate usage counts");
+      }
+    } catch (error) {
+      console.error("Recalculate error:", error);
+      toast.error("An error occurred while recalculating");
+    } finally {
+      setIsRecalculating(false);
+    }
   };
 
   return (
     <div className="p-4 sm:p-6 space-y-6 w-full min-w-0">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <h1 className="text-2xl font-bold">Discount Codes</h1>
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogTrigger asChild>
-            <Button onClick={openCreate} className="w-full sm:w-auto">
-              <Plus className="size-4 mr-1.5" />
-              New Code
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>
-                {editingId ? "Edit code" : "Create discount code"}
-              </DialogTitle>
-            </DialogHeader>
-
-            <div className="grid gap-4">
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium">Code</label>
-                <input
-                  value={form.code}
-                  onChange={(e) =>
-                    setForm({ ...form, code: e.target.value.toUpperCase() })
-                  }
-                  placeholder="FAMILIA20"
-                  className="border rounded-lg px-3 py-2 text-sm uppercase"
-                />
-              </div>
-
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium">Type</label>
-                <Select
-                  value={form.type}
-                  onValueChange={(v) =>
-                    setForm({ ...form, type: v as DiscountType, value: "" })
-                  }
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="PERCENTAGE">Percentage</SelectItem>
-                    <SelectItem value="FIXED_AMOUNT">Fixed amount</SelectItem>
-                    <SelectItem value="FREE_SHIPPING">Free shipping</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {form.type !== "FREE_SHIPPING" && (
-                <div className="grid gap-1.5">
-                  <label className="text-sm font-medium">
-                    Value {form.type === "PERCENTAGE" ? "(%)" : "(₦)"}
-                  </label>
-                  <input
-                    type="number"
-                    value={form.value}
-                    onChange={(e) =>
-                      setForm({ ...form, value: e.target.value })
-                    }
-                    placeholder={form.type === "PERCENTAGE" ? "20" : "2000"}
-                    className="border rounded-lg px-3 py-2 text-sm"
-                  />
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="grid gap-1.5">
-                  <label className="text-sm font-medium">
-                    Min order (optional)
-                  </label>
-                  <input
-                    type="number"
-                    value={form.minOrderValue}
-                    onChange={(e) =>
-                      setForm({ ...form, minOrderValue: e.target.value })
-                    }
-                    placeholder="₦"
-                    className="border rounded-lg px-3 py-2 text-sm"
-                  />
-                </div>
-                <div className="grid gap-1.5">
-                  <label className="text-sm font-medium">
-                    Max uses (optional)
-                  </label>
-                  <input
-                    type="number"
-                    value={form.maxUses}
-                    onChange={(e) =>
-                      setForm({ ...form, maxUses: e.target.value })
-                    }
-                    placeholder="Unlimited"
-                    className="border rounded-lg px-3 py-2 text-sm"
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-1.5">
-                <label className="text-sm font-medium">
-                  Expiry date (optional)
-                </label>
-                <input
-                  type="date"
-                  value={form.expiresAt}
-                  onChange={(e) =>
-                    setForm({ ...form, expiresAt: e.target.value })
-                  }
-                  className="border rounded-lg px-3 py-2 text-sm"
-                />
-              </div>
-            </div>
-
-            <DialogFooter>
-              <Button onClick={handleSubmit} disabled={isPending}>
-                {isPending ? (
-                  <Loader className="size-4 animate-spin" />
-                ) : (
-                  "Save"
-                )}
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+          <Button
+            variant="outline"
+            onClick={handleRecalculateUsage}
+            disabled={isRecalculating}
+            className="w-full sm:w-auto"
+          >
+            {isRecalculating ? (
+              <>
+                <Loader className="size-4 mr-1.5 animate-spin" />
+                Recalculating...
+              </>
+            ) : (
+              <>
+                <RefreshCw className="size-4 mr-1.5" />
+                Recalculate Usage
+              </>
+            )}
+          </Button>
+          
+          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+            <DialogTrigger asChild>
+              <Button onClick={openCreate} className="w-full sm:w-auto">
+                <Plus className="size-4 mr-1.5" />
+                New Code
               </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>
+                  {editingId ? "Edit code" : "Create discount code"}
+                </DialogTitle>
+              </DialogHeader>
+
+              <div className="grid gap-4">
+                <div className="grid gap-1.5">
+                  <label className="text-sm font-medium">Code</label>
+                  <input
+                    value={form.code}
+                    onChange={(e) =>
+                      setForm({ ...form, code: e.target.value.toUpperCase() })
+                    }
+                    placeholder="FAMILIA20"
+                    className="border rounded-lg px-3 py-2 text-sm uppercase"
+                  />
+                </div>
+
+                <div className="grid gap-1.5">
+                  <label className="text-sm font-medium">Type</label>
+                  <Select
+                    value={form.type}
+                    onValueChange={(v) =>
+                      setForm({ ...form, type: v as DiscountType, value: "" })
+                    }
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="PERCENTAGE">Percentage</SelectItem>
+                      <SelectItem value="FIXED_AMOUNT">Fixed amount</SelectItem>
+                      <SelectItem value="FREE_SHIPPING">Free shipping</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {form.type !== "FREE_SHIPPING" && (
+                  <div className="grid gap-1.5">
+                    <label className="text-sm font-medium">
+                      Value {form.type === "PERCENTAGE" ? "(%)" : "(₦)"}
+                    </label>
+                    <input
+                      type="number"
+                      value={form.value}
+                      onChange={(e) =>
+                        setForm({ ...form, value: e.target.value })
+                      }
+                      placeholder={form.type === "PERCENTAGE" ? "20" : "2000"}
+                      className="border rounded-lg px-3 py-2 text-sm"
+                    />
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="grid gap-1.5">
+                    <label className="text-sm font-medium">
+                      Min order (optional)
+                    </label>
+                    <input
+                      type="number"
+                      value={form.minOrderValue}
+                      onChange={(e) =>
+                        setForm({ ...form, minOrderValue: e.target.value })
+                      }
+                      placeholder="₦"
+                      className="border rounded-lg px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <label className="text-sm font-medium">
+                      Max uses (optional)
+                    </label>
+                    <input
+                      type="number"
+                      value={form.maxUses}
+                      onChange={(e) =>
+                        setForm({ ...form, maxUses: e.target.value })
+                      }
+                      placeholder="Unlimited"
+                      className="border rounded-lg px-3 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-1.5">
+                  <label className="text-sm font-medium">
+                    Expiry date (optional)
+                  </label>
+                  <input
+                    type="date"
+                    value={form.expiresAt}
+                    onChange={(e) =>
+                      setForm({ ...form, expiresAt: e.target.value })
+                    }
+                    className="border rounded-lg px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+
+              <DialogFooter>
+                <Button onClick={handleSubmit} disabled={isPending}>
+                  {isPending ? (
+                    <Loader className="size-4 animate-spin" />
+                  ) : (
+                    "Save"
+                  )}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
 
       <div className="rounded-lg border border-border overflow-x-auto">
