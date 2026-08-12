@@ -9,10 +9,12 @@ export default function ShopLayout({
   modal,
 }: Readonly<{ children: React.ReactNode; modal: React.ReactNode }>) {
   return (
-    <div className="grid grid-rows-[auto_1fr_auto] min-h-dvh max-sm:w-full sm:min-w-[min(1350px,calc(100%-1rem))] mx-auto">
+    <div className="flex flex-col min-h-dvh">
       <PathTracker />
       <Header />
-      <main className="pb-16 md:pb-24">{children}</main>
+      <main className="flex-1">
+        {children}
+      </main>
       {modal}
       <ProductFooter />
     </div>
