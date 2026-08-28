@@ -18,7 +18,9 @@ export default async function Header() {
   const isAdmin = session?.user?.role === "admin";
 
   const cart = await getMyCart();
-  const initialCartCount = cart ? (cart?.items.reduce((acc, item) => acc + Number(item.qty), 0) ?? 0) : 0;
+  const initialCartCount = cart
+    ? (cart?.items.reduce((acc, item) => acc + Number(item.qty), 0) ?? 0)
+    : 0;
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/60">
@@ -44,9 +46,10 @@ export default async function Header() {
           <Link href="/" className="flex justify-center sm:justify-self-center">
             <Image
               src={logo}
-              alt="logo"
-              width={160}
-              className="w-30 sm:w-38 h-auto"
+              alt="405 logo"
+              width={200}
+              height={80}
+              className="h-auto w-36 sm:w-44 md:w-48 object-contain"
               priority
             />
           </Link>

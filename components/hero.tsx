@@ -35,6 +35,7 @@ export default function Hero() {
             alt={`Hero Background ${i}`}
             fill
             priority={i === 0}
+            quality={90}
             className={`object-cover absolute inset-0 transition-opacity duration-1000 ease-in-out
               ${index === i ? "opacity-100" : "opacity-0"}`}
           />

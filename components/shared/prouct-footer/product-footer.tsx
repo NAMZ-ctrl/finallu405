@@ -6,10 +6,9 @@ import { subscribeToNewsletter } from "@/actions/newsletter.action";
 import { ArrowRight, Loader, ChevronUp, Mail } from "lucide-react";
 
 const LEGAL = [
-  { label: "Privacy Policy", href: "/privacy" },
-  { label: "Refund Policy", href: "/returns" },
-  { label: "Shipping Policy", href: "/shipping" },
-  { label: "Terms of Service", href: "/terms" },
+
+  { label: "Refund Policy", href: "/return-policies" },
+  { label: "Shipping Policy", href: "/shipping-policies" },
 ];
 
 export default function ProductFooter() {
