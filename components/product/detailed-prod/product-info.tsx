@@ -43,11 +43,21 @@ export default function ProductInfo({
 
   const isSizeColor = product.productType === "SIZE_COLOR";
   const hasDiscount = product.discount > 0;
-  const discountedPrice = getDiscountedPrice(Number(product.price), product.discount);
+  const discountedPrice = getDiscountedPrice(
+    Number(product.price),
+    product.discount,
+  );
 
   // Sizes are ALWAYS color-independent: a size is only disabled if it has
   // 0 stock across every color. Selecting a color never disables a size —
   // it only affects whether that specific size+color combo can be added to cart.
+  const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
+
+  function getSizeRank(size: string): number {
+    const index = SIZE_ORDER.indexOf(size.toUpperCase());
+    return index === -1 ? SIZE_ORDER.length : index; // unknown sizes sort last, not first
+  }
+
   const uniqueSizes = useMemo(() => {
     const sizeMap = new Map<string, Variant>();
 
@@ -60,11 +70,16 @@ export default function ProductInfo({
       }
     });
 
-    return [...sizeMap.values()];
+    return [...sizeMap.values()].sort(
+      (a, b) => getSizeRank(a.size) - getSizeRank(b.size),
+    );
   }, [variants]);
-
   const uniqueColors = isSizeColor
-    ? [...new Map(variants.filter((v) => v.color).map((v) => [v.color, v])).values()]
+    ? [
+        ...new Map(
+          variants.filter((v) => v.color).map((v) => [v.color, v]),
+        ).values(),
+      ]
     : [];
 
   const selectedVariant = variants.find((v) =>
@@ -72,10 +87,14 @@ export default function ProductInfo({
       ? v.size === selectedSize && v.color === selectedColor
       : v.size === selectedSize,
   );
-  const availableStock = selectedVariant ? Number(selectedVariant.quantity) : undefined;
+  const availableStock = selectedVariant
+    ? Number(selectedVariant.quantity)
+    : undefined;
 
   const isLowStock =
-    availableStock !== undefined && availableStock > 0 && availableStock <= LOW_STOCK_THRESHOLD;
+    availableStock !== undefined &&
+    availableStock > 0 &&
+    availableStock <= LOW_STOCK_THRESHOLD;
 
   // A specific size+color combo can be genuinely out of stock even though
   // the size itself isn't disabled (since another color has that size in stock).
@@ -87,8 +106,15 @@ export default function ProductInfo({
     availableStock === 0;
 
   const canAddToCart = isSizeColor
-    ? !!selectedSize && !!selectedColor && availableStock !== undefined && availableStock > 0 && qty <= availableStock
-    : !!selectedSize && availableStock !== undefined && availableStock > 0 && qty <= availableStock;
+    ? !!selectedSize &&
+      !!selectedColor &&
+      availableStock !== undefined &&
+      availableStock > 0 &&
+      qty <= availableStock
+    : !!selectedSize &&
+      availableStock !== undefined &&
+      availableStock > 0 &&
+      qty <= availableStock;
 
   useEffect(() => {
     setQty(1);
@@ -98,7 +124,9 @@ export default function ProductInfo({
     setSelectedColor(color);
     const colorVariant = uniqueColors.find((v) => v.color === color);
     if (colorVariant && colorVariant.image.length > 0) {
-      const imageIndex = images.findIndex((img) => img === colorVariant.image[0]);
+      const imageIndex = images.findIndex(
+        (img) => img === colorVariant.image[0],
+      );
       if (imageIndex !== -1) onImageIndexChange(imageIndex);
     }
   };
@@ -213,7 +241,11 @@ export default function ProductInfo({
         <div className="grid items-center gap-3">
           <div className="grid grid-cols-[1fr_3fr] gap-4">
             <IncreDecre qty={qty} setQty={setQty} />
-            <AddToCart isPending={isPending} action={action} disabled={!canAddToCart} />
+            <AddToCart
+              isPending={isPending}
+              action={action}
+              disabled={!canAddToCart}
+            />
           </div>
           <Button
             className={`h-13 hover:cursor-pointer hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50 ${isBuyPending ? "opacity-50 cursor-not-allowed" : ""}`}

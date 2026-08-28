@@ -16,6 +16,5 @@ export default async function ProductPage({ params }: Params) {
   ]);
 
   if (!singleProduct) notFound();
-  console.log("variant", variants);
   return <ProductPageClient product={singleProduct} variants={variants} />;
 }

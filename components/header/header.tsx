@@ -42,7 +42,7 @@ export default function LandingHeader() {
 
       {/* center — logo, original colors preserved */}
       <Link href="/" className="justify-self-center">
-        <Image src={logo} alt="405" width={160} className="w-32 sm:w-40 h-auto" priority />
+        <Image src={logo} alt="405" width={200} className="w-40 sm:w-40 h-auto" priority />
       </Link>
 
       {/* right — cart */}
