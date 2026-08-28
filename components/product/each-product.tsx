@@ -54,40 +54,6 @@ export default function EachProduct({
           </span>
         )}
       </div>
-
-      {/* info */}
-      <div className="pt-2 sm:pt-3">
-        <p
-          className={`text-xs sm:text-sm font-bold line-clamp-2 ${
-            isOutOfStock ? "text-muted-foreground" : "text-foreground"
-          }`}
-        >
-          {product.name.toUpperCase()}
-        </p>
-
-        {hasDiscount ? (
-          <div className="mt-0.5 sm:mt-1">
-            <p className="text-xs sm:text-sm text-muted-foreground line-through">
-              ₦{Number(product.price).toLocaleString()}
-            </p>
-            <p
-              className={`text-xs sm:text-sm font-semibold ${
-                isOutOfStock ? "text-muted-foreground" : "text-foreground"
-              }`}
-            >
-              ₦{discountedPrice.toLocaleString()}
-            </p>
-          </div>
-        ) : (
-          <p
-            className={`text-xs sm:text-sm mt-0.5 sm:mt-1 ${
-              isOutOfStock ? "text-muted-foreground" : "text-foreground"
-            }`}
-          >
-            ₦{Number(product.price).toLocaleString()}
-          </p>
-        )}
-      </div>
     </a>
   );
 }

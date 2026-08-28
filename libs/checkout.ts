@@ -13,7 +13,7 @@ interface CheckoutParams {
   color?: string;
   shippingPrice?: string;
 }
-
+         
 const DEFAULT_SHIPPING_PLACEHOLDER = 10000;
 
 // mirrors calcPrice in cart.action.ts exactly so buy-now totals match cart totals
