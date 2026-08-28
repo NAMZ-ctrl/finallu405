@@ -45,8 +45,8 @@ export default async function Header() {
             <Image
               src={logo}
               alt="logo"
-              width={120}
-              className="w-24 sm:w-32 h-auto"
+              width={160}
+              className="w-30 sm:w-38 h-auto"
               priority
             />
           </Link>
