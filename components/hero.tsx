@@ -22,27 +22,31 @@ export default function Hero() {
 
       {/* HERO BACKGROUND */}
       <div className="absolute inset-0 z-1 h-full w-full">
-        
         {/* Mobile Image - Portrait */}
-        <Image
-          src="/potrait.jpg"
-          alt="Hero background"
-          fill
-          priority
-          quality={90}
-          className="object-cover md:hidden"
-        />
+        <div className="absolute inset-0 md:hidden">
+          <Image
+            src="/potrait.jpg"
+            alt="Hero background"
+            fill
+            priority
+            quality={85}
+            sizes="100vw"
+            className="object-cover"
+          />
+        </div>
 
         {/* Desktop Image - Landscape */}
-        <Image
-          src="/landscape.jpg"
-          alt="Hero background"
-          fill
-          priority
-          quality={90}
-          className="hidden object-cover md:block"
-        />
-
+        <div className="absolute inset-0 hidden md:block">
+          <Image
+            src="/landscape1.jpg"
+            alt="Hero background"
+            fill
+            priority
+            quality={85}
+            sizes="100vw"
+            className="object-cover"
+          />
+        </div>
       </div>
 
       {/* STORE BUTTON */}
@@ -55,11 +59,7 @@ export default function Hero() {
             transition-all duration-200 ease-out
             hover:bg-white hover:text-black
             active:scale-90
-            ${
-              isNavigating
-                ? "scale-105 opacity-0"
-                : "scale-100 opacity-100"
-            }
+            ${isNavigating ? "scale-105 opacity-0" : "scale-100 opacity-100"}
           `}
         >
           our store
