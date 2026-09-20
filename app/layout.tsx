@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     description: "405.rewritetheworld",
     url: "/",
     siteName: "405",
-    images: [{ url: "/405logo.png", width: 1200, height: 630 }],
+    images: [{ url: "/thumbnail.png", width: 1200, height: 630 }],
     locale: "en_NG",
     type: "website",
   },
@@ -40,7 +40,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "405",
     description: "405.rewritetheworld",
-    images: ["/405logo.png"],
+    images: ["/thumbnail.png"],
   },
 };
 

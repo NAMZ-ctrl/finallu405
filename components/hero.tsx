@@ -1,67 +1,82 @@
 "use client";
-import { useEffect, useState } from "react";
+
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { MobileImages } from "@/libs/helper";
 import LandingHeader from "./header/header";
 
 export default function Hero() {
-  const [index, setIndex] = useState<number>(0);
   const [isNavigating, setIsNavigating] = useState(false);
   const router = useRouter();
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setIndex((prev) => (prev + 1) % MobileImages.length);
-    }, 4000);
-    return () => clearInterval(interval);
-  }, []);
-
   const handleStoreClick = (e: React.MouseEvent) => {
     e.preventDefault();
+
     setIsNavigating(true);
-    router.push("/collections/all-products"); // no artificial delay — Next handles real loading via loading.tsx
+    router.push("/collections/all-products");
   };
 
   return (
-    <section className="w-full h-dvh relative flex flex-col overflow-hidden">
+    <section className="relative flex h-dvh w-full flex-col overflow-hidden">
       <LandingHeader />
 
-      <div className="absolute inset-0 w-full h-full z-1">
-        {MobileImages.map((src, i) => (
-          <Image
-            key={i}
-            src={src}
-            alt={`Hero Background ${i}`}
-            fill
-            priority={i === 0}
-            quality={90}
-            className={`object-cover absolute inset-0 transition-opacity duration-1000 ease-in-out
-              ${index === i ? "opacity-100" : "opacity-0"}`}
-          />
-        ))}
+      {/* HERO BACKGROUND */}
+      <div className="absolute inset-0 z-1 h-full w-full">
+        
+        {/* Mobile Image - Portrait */}
+        <Image
+          src="/potrait.jpg"
+          alt="Hero background"
+          fill
+          priority
+          quality={90}
+          className="object-cover md:hidden"
+        />
+
+        {/* Desktop Image - Landscape */}
+        <Image
+          src="/landscape.jpg"
+          alt="Hero background"
+          fill
+          priority
+          quality={90}
+          className="hidden object-cover md:block"
+        />
+
       </div>
 
-      <div className="absolute z-2 text-white text-5xl w-full text-center top-1/2 left-1/2 -translate-x-1/2">
+      {/* STORE BUTTON */}
+      <div className="absolute left-1/2 top-1/2 z-2 w-full -translate-x-1/2 text-center text-5xl text-white">
         <button
           onClick={handleStoreClick}
-          className={`uppercase text-white border border-white p-3 text-lg font-bold rounded-lg
+          className={`
+            rounded-lg border border-white p-3
+            text-lg font-bold uppercase text-white
             transition-all duration-200 ease-out
             hover:bg-white hover:text-black
             active:scale-90
-            ${isNavigating ? "scale-105 opacity-0" : "scale-100 opacity-100"}`}
+            ${
+              isNavigating
+                ? "scale-105 opacity-0"
+                : "scale-100 opacity-100"
+            }
+          `}
         >
           our store
         </button>
       </div>
 
-      {/* lighter overlay, never fully opaque — reads as "transitioning" not "crashed" */}
+      {/* NAVIGATION OVERLAY */}
       <div
-        className={`absolute inset-0 z-3 bg-black pointer-events-none transition-opacity duration-300 ease-out
-          ${isNavigating ? "opacity-70" : "opacity-0"}`}
+        className={`
+          pointer-events-none absolute inset-0 z-3
+          bg-black transition-opacity duration-300 ease-out
+          ${isNavigating ? "opacity-70" : "opacity-0"}
+        `}
       />
 
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-2 animate-bounce">
+      {/* SCROLL ARROW */}
+      <div className="absolute bottom-6 left-1/2 z-2 -translate-x-1/2 animate-bounce">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           height="24px"

@@ -18,9 +18,7 @@ export default function ShopLayout({
 
       <Header />
 
-      <main className="min-w-0 flex-1">
-        {children}
-      </main>
+      <main className="min-w-0 flex-1">{children}</main>
 
       {modal}
 
